@@ -1,0 +1,18 @@
+# MonoBridge documentation
+
+[中文](README.md) | **English**
+
+For the 0.1.0 development snapshot, updated December 8, 2026. Actual public headers and current build results take precedence.
+
+| Entry | Contents |
+|---|---|
+| [Project home](../README.en.md) | Capabilities, quick start, architecture illustration and target choices |
+| [Integration](integration.en.md) | Builds, invocation, phases, tasks, features and shutdown ordering |
+| [Architecture and implementation](architecture.en.md) | Ownership, state machines, locks, types and extensions |
+| [Host execution and object lifetimes](host-object-architecture.en.md) | Lane/Executor, roots, release and unloading boundaries |
+| [Static SDK](../tools/binary-package/README.en.md) | Configuration-specific libraries, integrity manifests and consumer requirements |
+| [Validation](validation.en.md) | Measured results, reproduction and unverified scope |
+| [Contributing](../CONTRIBUTING.en.md) | Maintaining interfaces, documentation and tests |
+| [Repository and distribution](publishing.en.md) | Private contents, license status and future distribution |
+
+Run the in-memory example first, then choose the default Mono factory or an injected executor for the actual host. Runtime forks, GC and unloading require separate acceptance. Library documents define generic integration; business adapters and combined acceptance records belong in the consumer project.

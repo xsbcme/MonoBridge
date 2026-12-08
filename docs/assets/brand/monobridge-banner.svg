@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="440" viewBox="0 0 1440 440" role="img" aria-labelledby="title desc">
+  <title id="title">MonoBridge</title>
+  <desc id="desc">A C++ bridge to Mono. Typed calls. Explicit lifetimes. Your execution model.</desc>
+  <defs>
+    <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#080f22"/><stop offset="1" stop-color="#101e35"/></linearGradient>
+    <linearGradient id="accent"><stop stop-color="#69e4e0"/><stop offset="1" stop-color="#8ba6ff"/></linearGradient>
+    <radialGradient id="glow"><stop stop-color="#397eac" stop-opacity=".3"/><stop offset="1" stop-color="#397eac" stop-opacity="0"/></radialGradient>
+    <pattern id="grid" width="36" height="36" patternUnits="userSpaceOnUse"><path d="M36 0H0V36" fill="none" stroke="#85b8d9" stroke-opacity=".05"/></pattern>
+  </defs>
+  <rect width="1440" height="440" rx="24" fill="url(#bg)"/>
+  <rect width="1440" height="440" rx="24" fill="url(#grid)"/>
+  <ellipse cx="1130" cy="210" rx="355" ry="290" fill="url(#glow)"/>
+  <path d="M24 1H1416" stroke="#86d9e9" stroke-opacity=".28"/>
+  <g font-family="Segoe UI, Arial, sans-serif">
+    <text x="72" y="66" fill="#88b4ca" font-size="13" letter-spacing="4">NATIVE CODE. MANAGED WORLD.</text>
+    <text x="66" y="172" fill="#f0f7ff" font-size="80" font-weight="700" letter-spacing="-3">Mono<tspan fill="url(#accent)">Bridge</tspan></text>
+    <text x="72" y="227" fill="#c6d9e9" font-size="25">Typed calls. Explicit lifetimes.</text>
+    <text x="73" y="269" fill="#8ca8bf" font-size="17">Your runtime. Your thread. One clear boundary.</text>
+    <g transform="translate(72 326)" font-size="12" letter-spacing="1">
+      <rect width="82" height="32" rx="16" fill="#112c3c" stroke="#275367"/><text x="41" y="21" fill="#9be6e8" text-anchor="middle">C++17</text>
+      <rect x="94" width="150" height="32" rx="16" fill="#17263e" stroke="#314a6a"/><text x="169" y="21" fill="#b6ccff" text-anchor="middle">MONO EMBEDDING</text>
+      <rect x="256" width="166" height="32" rx="16" fill="#17263e" stroke="#314a6a"/><text x="339" y="21" fill="#b6ccff" text-anchor="middle">HOST CONTROLLED</text>
+    </g>
+    <g transform="translate(873 80)">
+      <rect x="0" y="16" width="166" height="240" rx="18" fill="#101f32" stroke="#426a83"/>
+      <rect x="282" y="16" width="166" height="240" rx="18" fill="#14213a" stroke="#536aa0"/>
+      <text x="83" y="55" text-anchor="middle" fill="#86c8d7" font-size="11" letter-spacing="3">NATIVE HOST</text>
+      <text x="365" y="55" text-anchor="middle" fill="#a8bdf4" font-size="11" letter-spacing="3">MONO RUNTIME</text>
+      <text x="83" y="123" text-anchor="middle" fill="#ddfafa" font-size="38" font-weight="600">C++</text>
+      <text x="365" y="123" text-anchor="middle" fill="#e0e9ff" font-size="38" font-weight="600">C#</text>
+      <path d="M47 160H119M47 180H99M47 200H110" stroke="#395b73" stroke-width="5" stroke-linecap="round"/>
+      <path d="M329 160H401M329 180H381M329 200H392" stroke="#465b85" stroke-width="5" stroke-linecap="round"/>
+      <path d="M143 145C186 51 262 51 305 145" fill="none" stroke="url(#accent)" stroke-width="7" stroke-linecap="round"/>
+      <path d="M143 148H305M169 147V106M197 147V84M224 147V77M251 147V84M279 147V106" fill="none" stroke="#8bc7e9" stroke-width="3"/>
+      <circle cx="143" cy="148" r="7" fill="#75e2de"/><circle cx="305" cy="148" r="7" fill="#93afff"/>
+      <rect x="171" y="176" width="106" height="28" rx="14" fill="#1b3450" stroke="#436584"/>
+      <text x="224" y="194" text-anchor="middle" fill="#b9d7ec" font-size="10" letter-spacing="1.5">LIFETIME</text>
+      <text x="224" y="294" text-anchor="middle" fill="#7597b4" font-size="11" letter-spacing="3">CONNECT / INVOKE / RELEASE</text>
+    </g>
+    <text x="1368" y="405" text-anchor="end" fill="#60809e" font-size="10" letter-spacing="3">MONOBRIDGE / NATIVE TO MANAGED</text>
+  </g>
+</svg>
