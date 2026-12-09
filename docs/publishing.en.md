@@ -14,13 +14,13 @@ Mono itself is not included. Actual runtimes and any third-party dependencies re
 
 `0.1.0` is a development version. Current validation targets Windows x64 / Visual Studio 2022; C++17 is the minimum language requirement. Controlled native, managed entry and documentation tests passed; later local sources also passed real Mono separate-process lifecycle tests and fresh static-SDK consumer checks. [Validation](validation.en.md) separates the source baselines; this documentation publication excludes local implementation additions. Other Mono forks, sustained GC pressure, Domain unloading and game hosts require separate acceptance.
 
-Source visibility, Git tags and GitHub Releases are maintained separately. Public source does not automatically create a stable release, binary package or cross-platform compatibility guarantee. A complete independent Hook engine is outside the current delivered capabilities.
+Source visibility, Git tags and GitHub Releases are maintained separately. The [GitHub workflow](github-actions.en.md) builds and tests ordinary commits, then publishes a static SDK for version-matched `v*` tags after validation. Public source or an ordinary commit alone does not create a Release. Versions starting with `0.` are prereleases and provide no stable-version or cross-platform compatibility guarantee. A complete independent Hook engine is outside the current delivered capabilities.
 
 ## Static SDKs
 
 `tools/binary-package/Build.ps1` builds configuration-specific static SDKs, checks the include/lib manifest and produces package identity. CMake installs the license to `share/monobridge/LICENSE`; the packaging tool also retains `LICENSE` at the package root.
 
-Match compiler, architecture and MSVC runtime. Integrity manifests detect mixed files or accidental changes; they do not provide signing, provenance trust or Mono compatibility evidence. The script generates local artifacts; distribution packages need separate acceptance.
+Match compiler, architecture and MSVC runtime. Integrity manifests detect mixed files or accidental changes; they do not provide signing, provenance trust or Mono compatibility evidence. Local packaging does not upload. The GitHub publication job uploads only after independent consumers pass against the extracted ZIP, with source identity and SHA-256 digests attached.
 
 ## Maintenance and publication
 

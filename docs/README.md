@@ -14,6 +14,7 @@ MonoBridge 面向 Mono 游戏的 C++ 扩展与辅助功能开发。优先从连�
 | [架构与实现契约](architecture.md) | 所有权、状态机、锁、类型与扩展 |
 | [宿主执行与对象生命周期](host-object-architecture.md) | Lane/Executor、对象根、释放与卸载边界 |
 | [静态开发包](../tools/binary-package/README.md) | 分配置静态库、完整性清单与消费方要求 |
+| [GitHub 自动构建与 Releases](github-actions.md) | 自动测试、静态 SDK 附件、版本标签与发布规则 |
 | [验证范围](validation.md) | 实测结果、复现命令及未覆盖范围 |
 | [贡献指南](../CONTRIBUTING.md) | 接口、文档与测试的维护方式 |
 | [仓库与分发](publishing.md) | MIT 许可、源码范围与 SDK 分发 |

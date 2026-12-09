@@ -182,6 +182,7 @@ docs/                  Architecture, integration, validation and bilingual guide
 - [Documentation](docs/README.en.md) · [Integration](docs/integration.en.md) · [Architecture](docs/architecture.en.md)
 - [Threads, objects and shutdown](docs/host-object-architecture.en.md) · [Validation scope](docs/validation.en.md)
 - [Contributing](CONTRIBUTING.en.md) · [Public source and distribution](docs/publishing.en.md)
+- [GitHub builds and Releases](docs/github-actions.en.md): ordinary commits run checks; validated version tags publish Windows x64 static SDKs.
 
 December 9, 2026: the public source baseline passed Debug/Release CTest **7/7 each** and installed consumers **2/2 each**. Later local runtime development passed **9/9 each**, including **19 owned-object real Mono lifecycle checks each**, plus fresh static-SDK consumers **2/2 each**. The managed entry passed **23 groups and 424 checks**. Local implementation additions and fixtures are not published in this documentation commit. Game hosts, other forks, sustained GC pressure and dynamic Domain unloading require separate acceptance. [Configurations, baselines and results](docs/validation.en.md).
 

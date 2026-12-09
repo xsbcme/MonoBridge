@@ -182,6 +182,7 @@ docs/                  架构、接入、验证与双语说明
 - [文档导航](docs/README.md) · [接入指南](docs/integration.md) · [架构契约](docs/architecture.md)
 - [线程、对象与关闭](docs/host-object-architecture.md) · [验证范围](docs/validation.md)
 - [贡献指南](CONTRIBUTING.md) · [源码开放与分发](docs/publishing.md)
+- [GitHub 自动构建与 Releases](docs/github-actions.md)：普通提交自动测试；版本标签通过验证后发布 Windows x64 静态 SDK。
 
 2026-12-09：公开源码基线的 Debug/Release CTest 各 **7/7**、安装后独立消费者各 **2/2**；本地后续运行时配置各 **9/9**，包含真实 Mono 自有对象生命周期各 **19 条检查**，新静态 SDK 独立消费者各 **2/2**。托管入口通过 **23 组、424 条检查**。本地新增源码和夹具尚未随本次文档发布；游戏宿主、其他 Mono 分支、长期 GC 压力与动态 Domain 卸载仍需分别验收。[查看配置、基线和实际结果](docs/validation.md)。
 

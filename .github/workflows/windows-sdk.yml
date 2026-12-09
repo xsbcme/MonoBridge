@@ -1,0 +1,115 @@
+name: Windows SDK
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-sdk-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 35
+    steps:
+      - name: Check out the exact source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Check bilingual documentation and local links
+        shell: pwsh
+        run: python -B scripts/verify_docs.py
+
+      - name: Build, test and package
+        shell: pwsh
+        run: |
+          $tag = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME } else { '' }
+          ./scripts/ci/BuildRelease.ps1 -WorkDirectory "$env:RUNNER_TEMP/monobridge-sdk" -Tag $tag
+
+      - name: Retain the SDK and checksums
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: monobridge-windows-x64
+          path: ${{ runner.temp }}/monobridge-sdk/artifacts/*
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Retain test logs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: monobridge-test-logs
+          path: |
+            ${{ runner.temp }}/monobridge-sdk/build.log
+            ${{ runner.temp }}/monobridge-sdk/*-results.xml
+            ${{ runner.temp }}/monobridge-sdk/contract-build/Testing/Temporary/LastTest.log
+          if-no-files-found: warn
+          retention-days: 14
+
+  release:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: windows-2022
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Download the validated SDK
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: monobridge-windows-x64
+          path: release-assets
+
+      - name: Verify checksums and publish the tagged release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.ref_name }}
+          SOURCE_COMMIT: ${{ github.sha }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $directory = Join-Path $env:GITHUB_WORKSPACE 'release-assets'
+          $metadata = Get-Content (Join-Path $directory 'release-info.json') -Raw | ConvertFrom-Json
+          if ($metadata.tag -cne $env:RELEASE_TAG -or $metadata.commit -cne $env:SOURCE_COMMIT) {
+            throw 'SDK source identity does not match the release event'
+          }
+          $verifiedFiles = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+          foreach ($line in Get-Content (Join-Path $directory 'SHA256SUMS.txt')) {
+            if ($line -notmatch '^([a-f0-9]{64})  ([A-Za-z0-9._-]+)$') { throw 'Invalid checksum entry' }
+            $expected = $Matches[1]
+            $name = $Matches[2]
+            if ($name -ceq 'SHA256SUMS.txt' -or -not $verifiedFiles.Add($name)) { throw 'Invalid checksum file list' }
+            $file = Join-Path $directory $name
+            if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant() -cne $expected) {
+              throw "Checksum mismatch: $file"
+            }
+          }
+          $payloads = @(Get-ChildItem -LiteralPath $directory -File | Where-Object Name -cne 'SHA256SUMS.txt')
+          if ($verifiedFiles.Count -lt 2 -or $verifiedFiles.Count -ne $payloads.Count -or
+              @($payloads | Where-Object { -not $verifiedFiles.Contains($_.Name) }).Count) {
+            throw 'Checksum file list does not cover the complete release payload'
+          }
+          $existing = & gh release view $env:RELEASE_TAG --json isDraft 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            if (-not ($existing | ConvertFrom-Json).isDraft) {
+              throw 'This release is already published. Existing release assets are not overwritten.'
+            }
+          } else {
+            & gh release create $env:RELEASE_TAG --verify-tag --draft --title "MonoBridge $env:RELEASE_TAG" --generate-notes
+            if ($LASTEXITCODE -ne 0) { throw 'Could not create the draft release' }
+          }
+          $assets = @(Get-ChildItem -LiteralPath $directory -File | ForEach-Object FullName)
+          & gh release upload $env:RELEASE_TAG @assets
+          if ($LASTEXITCODE -ne 0) { throw 'Asset upload failed; the release remains a draft' }
+          $prerelease = ($metadata.version -match '^0\.' -or $env:RELEASE_TAG.Contains('-')).ToString().ToLowerInvariant()
+          & gh release edit $env:RELEASE_TAG --draft=false "--prerelease=$prerelease" --latest=false
+          if ($LASTEXITCODE -ne 0) { throw 'Could not publish the release' }

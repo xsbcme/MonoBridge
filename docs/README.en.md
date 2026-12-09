@@ -14,6 +14,7 @@ For the 0.1.0 development snapshot, updated December 9, 2026. Actual public head
 | [Architecture and implementation](architecture.en.md) | Ownership, state machines, locks, types and extensions |
 | [Host execution and object lifetimes](host-object-architecture.en.md) | Lane/Executor, roots, release and unloading boundaries |
 | [Static SDK](../tools/binary-package/README.en.md) | Configuration-specific libraries, integrity manifests and consumer requirements |
+| [GitHub builds and Releases](github-actions.en.md) | Automated tests, static SDK assets, version tags and publication rules |
 | [Validation](validation.en.md) | Measured results, reproduction and unverified scope |
 | [Contributing](../CONTRIBUTING.en.md) | Maintaining interfaces, documentation and tests |
 | [Repository and distribution](publishing.en.md) | MIT license, source scope and SDK distribution |
