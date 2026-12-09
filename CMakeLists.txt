@@ -182,3 +182,5 @@ write_basic_package_version_file(
 install(FILES ${CMAKE_CURRENT_BINARY_DIR}/MonoBridgeConfig.cmake
     ${CMAKE_CURRENT_BINARY_DIR}/MonoBridgeConfigVersion.cmake
     DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/MonoBridge)
+
+install(FILES LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/monobridge)

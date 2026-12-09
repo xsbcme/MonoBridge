@@ -10,7 +10,7 @@
 
 MonoBridge 是**面向 C++ 的模块化 Mono 桥接框架**，可独立嵌入原生项目。通过类型化方法、作用域、执行通道和对象句柄，把原生调用与已运行的 Mono 环境连接起来；把业务状态和宿主入口留给消费方。语言最低要求为 C++17，消费方可以选择更高的 C++ 标准。
 
-> **仓库状态**：私有开发仓库，版本 `0.1.0`。当前验证平台为 Windows x64 / Visual Studio 2022。自有代码的对外分发许可证尚未确定；仓库访问权不构成再分发授权。这里不分发 Mono 运行时。
+> **项目状态**：`0.1.0` 开发版，采用 [MIT License](LICENSE)。当前验证平台为 Windows x64 / Visual Studio 2022；真实 Mono 与宿主联测仍需完成。这里不分发 Mono 运行时。
 
 <a name="capabilities"></a>
 
@@ -160,7 +160,7 @@ docs/                  架构、接入、验证与双语说明
 
 - [文档导航](docs/README.md) · [接入指南](docs/integration.md) · [架构契约](docs/architecture.md)
 - [线程、对象与关闭](docs/host-object-architecture.md) · [验证范围](docs/validation.md)
-- [贡献指南](CONTRIBUTING.md) · [私有仓库与分发边界](docs/publishing.md)
+- [贡献指南](CONTRIBUTING.md) · [源码开放与分发](docs/publishing.md)
 
 当前库测试使用受控后端、Mono 符号模拟和本机 .NET Framework 托管入口。真实 Mono 分支、GC 压力及消费环境联测仍需完成；不据此承诺任意 Mono/Unity 分支或跨系统兼容。实际测试命令、结果与限制见验证说明，不提供未运行的 CI 徽章。
 

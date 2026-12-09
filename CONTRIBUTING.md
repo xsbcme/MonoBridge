@@ -2,7 +2,7 @@
 
 **中文** | [English](CONTRIBUTING.en.md)
 
-当前为私有开发仓库。维护范围是独立 Mono 接入框架；先读[架构](docs/architecture.md)和[宿主契约](docs/host-object-architecture.md)。仓库访问不授予对外分发权，具体发布与许可证由维护者决定。
+MonoBridge 是采用 [MIT License](LICENSE) 的独立 Mono 接入框架。贡献围绕库公开契约与实现展开；先读[架构](docs/architecture.md)和[宿主契约](docs/host-object-architecture.md)。只提交有权贡献的内容，并保留已有许可声明。
 
 ## 修改原则
 

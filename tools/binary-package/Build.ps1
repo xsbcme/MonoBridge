@@ -22,8 +22,10 @@ foreach ($configuration in @('Debug', 'Release')) {
 foreach ($languageSuffix in @('.md', '.en.md')) {
     $readmeContent = [System.IO.File]::ReadAllText((Join-Path $PSScriptRoot ('README' + $languageSuffix)))
     $readmeContent = $readmeContent.Replace('](../../docs/', '](share/monobridge/docs/')
+    $readmeContent = $readmeContent.Replace('](../../LICENSE)', '](LICENSE)')
     [System.IO.File]::WriteAllText((Join-Path $stagingPath ('README' + $languageSuffix)), $readmeContent, [System.Text.UTF8Encoding]::new($false))
 }
+Copy-Item -LiteralPath (Join-Path $source 'LICENSE') -Destination (Join-Path $stagingPath 'LICENSE')
 # The manifest covers the complete installed public headers, libraries and CMake metadata.
 $entries = @(Get-ChildItem -LiteralPath (Join-Path $stagingPath 'include'), (Join-Path $stagingPath 'lib') -File -Recurse |
     ForEach-Object {

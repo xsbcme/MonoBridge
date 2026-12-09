@@ -10,7 +10,7 @@
 
 MonoBridge is a **modular C++ framework for Mono integration**, designed to embed in native projects. Typed methods, scopes, execution lanes and object handles connect native calls to an already running Mono environment. Business state and host entry points remain application-owned. C++17 is the minimum language requirement; consumers can select a newer C++ standard.
 
-> **Repository status:** private development repository, version `0.1.0`. Current validation targets Windows x64 / Visual Studio 2022. A distribution license for owned code has not been selected; repository access does not grant redistribution rights. No Mono runtime is distributed here.
+> **Project status:** `0.1.0` development version, licensed under the [MIT License](LICENSE). Current validation targets Windows x64 / Visual Studio 2022; real Mono and host acceptance remain in progress. No Mono runtime is distributed here.
 
 <a name="capabilities"></a>
 
@@ -160,7 +160,7 @@ docs/                  Architecture, integration, validation and bilingual guide
 
 - [Documentation](docs/README.en.md) · [Integration](docs/integration.en.md) · [Architecture](docs/architecture.en.md)
 - [Threads, objects and shutdown](docs/host-object-architecture.en.md) · [Validation scope](docs/validation.en.md)
-- [Contributing](CONTRIBUTING.en.md) · [Private repository and distribution](docs/publishing.en.md)
+- [Contributing](CONTRIBUTING.en.md) · [Public source and distribution](docs/publishing.en.md)
 
 Current tests use controlled backends, simulated Mono symbols and local .NET Framework managed entry points. Real Mono forks, GC pressure and consumer-environment integration still need acceptance; these tests do not promise arbitrary Mono/Unity or cross-system compatibility. Validation describes actual commands, results and limits. No unexecuted CI badges are provided.
 

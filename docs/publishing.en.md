@@ -1,23 +1,29 @@
-# Private repository and distribution boundaries
+# Public source and distribution
 
 [中文](publishing.md) | **English**
 
-This private repository develops the independent MonoBridge library. It retains public APIs, implementations, managed companion code, tests, samples, packaging tools, required artwork and bilingual documents. Exclude builds, logs, machine settings, credentials, backups and consumer materials. Its independent history starts with a library source snapshot rather than importing unrelated workspace projects or history.
+MonoBridge is an independent Mono bridge library, currently a `0.1.0` development version. The repository retains public APIs, implementations, managed companion code, tests, samples, packaging tools, required artwork and bilingual documents. Exclude builds, logs, machine settings, credentials, backups and consumer materials.
 
-## Licensing status
+## License and dependencies
 
-A distribution license for owned code has not been selected. This is not a public software release; private access does not grant redistribution rights. Do not infer a project license from dependencies or generate unapproved open-source terms. Mono itself is not included. Runtime licensing/distribution obligations depend on its actual source and the consumer's delivery model.
+Project-owned code uses the [MIT License](../LICENSE), with copyright attributed to xsbcme and MonoBridge contributors. Keep the copyright and permission notices when distributing copies or substantial portions; LICENSE contains the authoritative terms.
 
-## Local SDKs
+Mono itself is not included. Actual runtimes and any third-party dependencies retain their respective licenses; this project's MIT license does not replace their original notices.
 
-tools/binary-package/Build.ps1 builds configuration-specific static SDKs, verifies the include/lib manifest and produces package identity. Match compiler, architecture and MSVC runtime. Integrity is not signing, provenance trust or Mono compatibility. The build script does not upload sources or create releases.
+## Version and validation scope
 
-## Future publication
+`0.1.0` is a development version. Current validation targets Windows x64 / Visual Studio 2022; C++17 is the minimum language requirement. Native controlled tests, .NET Framework managed tests and documentation checks are recorded separately in [validation](validation.en.md). Real Mono forks, GC pressure, Domain unloading and actual host integration require separate acceptance.
 
-Maintainers decide licensing, copyright and file scope before external release. Review dependency provenance, links, personal information and credentials. Validate source/installed consumers in clean directories; identify version, source commit, interface changes, actual tests and unverified environments. A future public repository should start independent history from a reviewed file snapshot rather than expose private development history or change this repository's visibility.
+Source visibility, Git tags and GitHub Releases are maintained separately. Public source does not automatically create a stable release, binary package or cross-platform compatibility guarantee. A complete independent Hook engine is outside the current delivered capabilities.
 
-Creating this private repository does not publish the project, change commercial rights or promise compatibility with arbitrary real Mono environments.
+## Static SDKs
 
-## December 9, 2026 documentation synchronization
+`tools/binary-package/Build.ps1` builds configuration-specific static SDKs, checks the include/lib manifest and produces package identity. CMake installs the license to `share/monobridge/LICENSE`; the packaging tool also retains `LICENSE` at the package root.
 
-This pass synchronizes documentation and required documentation checks, excluding uncommitted feature implementations, raw logs and handoff material. A separate checkout verifies links and scope against the published source. It does not change visibility, create a Release or select a project license. Future refactors need matching interfaces, migration notes, usage skills and actual tests.
+Match compiler, architecture and MSVC runtime. Integrity manifests detect mixed files or accidental changes; they do not provide signing, provenance trust or Mono compatibility evidence. The script generates local artifacts; distribution packages need separate acceptance.
+
+## Maintenance and publication
+
+Sources, public headers, companion assemblies, installed targets, documentation, licenses and package identity should match one commit. Interface changes need matching migration notes and bilingual examples. Validate source and installed consumers in clean directories, recording actual commands, configurations and unverified scope.
+
+Commit history and repository contents are part of publication. Keep credentials, personal paths, consumer material and raw investigation logs out of commits; a GitHub privacy email helps limit personal contact exposure. Independent libraries maintain separate repositories and versions; consumers coordinate combinations.

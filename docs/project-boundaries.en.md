@@ -18,9 +18,9 @@ Business mappings, actual application acceptance, combined publication and hando
 
 ## What this commit publishes
 
-This publication cleans documentation boundaries on the existing source baseline. Local uncommitted lifecycle and Hook extensions are not included. Public headers, CMake targets, companion assemblies and interfaces follow the checked-out commit.
+Published sources retain the committed library implementation baseline, with the MIT license and publication documentation. Local uncommitted lifecycle and Hook extensions are not included. Public headers, CMake targets, companion assemblies and interfaces follow the checked-out commit.
 
-Hook sessions, compatibility-adapter isolation and fake-provider fixtures belong to later development work, not this documentation publication. A complete independent Hook engine remains unimplemented, and contract fixtures do not establish actual interception acceptance.
+Hook extensions require independent implementation and acceptance. A complete independent Hook engine is outside the delivered 0.1.0 capabilities; contract fixtures do not establish actual interception acceptance.
 
 Keep historical test dates/configurations. Newer local results do not automatically validate GitHub's current source. Future feature commits need matching sources, migration notes and reproducible evidence. One passing configuration does not establish arbitrary runtime forks, GC pressure, Domain unloading or consumer acceptance.
 
@@ -28,4 +28,4 @@ Keep historical test dates/configurations. Newer local results do not automatica
 
 Sources, companion code, documentation, dependency notices and package identity should match one commit; validate installations in fresh directories. Independent libraries maintain separate repositories and versions; consumers coordinate combinations.
 
-This push does not change visibility, create a Release, select a project license or distribute Mono itself. See [publishing](publishing.en.md) and [validation](validation.en.md).
+Project-owned code uses the [MIT License](../LICENSE). Version 0.1.0 is a development version; source publication does not create a GitHub Release or distribute Mono itself. See [publishing](publishing.en.md) and [validation](validation.en.md).

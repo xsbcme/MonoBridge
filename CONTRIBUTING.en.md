@@ -2,7 +2,7 @@
 
 [中文](CONTRIBUTING.md) | **English**
 
-This is a private development repository for an independent Mono integration framework. Read [architecture](docs/architecture.en.md) and [host contracts](docs/host-object-architecture.en.md) first. Repository access does not grant distribution rights; maintainers decide licensing and releases.
+MonoBridge is an independent Mono integration framework, licensed under the [MIT License](LICENSE). Contributions should focus on its public contracts and implementation. Read [architecture](docs/architecture.en.md) and [host contracts](docs/host-object-architecture.en.md) first. Submit only work you have the right to contribute, and preserve existing license notices.
 
 ## Change principles
 

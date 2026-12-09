@@ -14,6 +14,6 @@ For the 0.1.0 development snapshot, updated December 9, 2026. Actual public head
 | [Static SDK](../tools/binary-package/README.en.md) | Configuration-specific libraries, integrity manifests and consumer requirements |
 | [Validation](validation.en.md) | Measured results, reproduction and unverified scope |
 | [Contributing](../CONTRIBUTING.en.md) | Maintaining interfaces, documentation and tests |
-| [Repository and distribution](publishing.en.md) | Private contents, license status and future distribution |
+| [Repository and distribution](publishing.en.md) | MIT license, source scope and SDK distribution |
 
 Run the in-memory example first, then choose the default Mono factory or an injected executor for the actual host. Runtime forks, GC and unloading require separate acceptance. Library documents define generic integration; business adapters and combined acceptance records belong in the consumer project.
