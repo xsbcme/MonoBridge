@@ -29,7 +29,7 @@ ctest --preset release
 .\build\vs2022-x64\Release\monobridge_counter.exe
 ```
 
-Framework targets enable /W4. MONOBRIDGE_WARNINGS_AS_ERRORS enables /WX and is on in the development preset. monobridge_counter uses an in-memory backend. monobridge_mono_tests exercises the actual adapter with controlled symbols, including argument layout, signature matching, GCHandle release and encoding. Native tests cover Runtime, objects, Mono adaptation, protocol, host-only linkage, features/resources and the layered example. Managed tests have a separate build target. These do not replace actual runtime and application acceptance.
+Framework targets enable /W4. MONOBRIDGE_WARNINGS_AS_ERRORS enables /WX and is on in the development preset. monobridge_counter uses an in-memory backend. monobridge_mono_tests exercises the actual adapter with controlled symbols, including argument layout, signature matching, GCHandle release and encoding. Native tests cover Runtime, objects, Mono adaptation, protocol, host-only linkage, features/resources and the layered example. Managed tests have a separate build target. Later local sources also passed real Mono separate-process lifecycle and static-SDK consumer tests; those fixtures and additions are not published in this documentation commit. See [baseline-specific validation](validation.en.md). Consumers still accept actual runtime versions and business effects.
 
 ### Add sources
 

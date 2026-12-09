@@ -8,11 +8,11 @@
   <a href="#capabilities">能力</a> · <a href="#quick-start">快速开始</a> · <a href="#integration">接入方式</a> · <a href="#architecture">架构</a> · <a href="docs/README.md">完整文档</a>
 </p>
 
-MonoBridge 是**面向 Mono 游戏的 C++ 扩展框架**。它把原生扩展连接到游戏的托管世界，让你围绕方法调用、字段读写和对象访问，开发状态查看、参数调整、调试工具及额外辅助功能。线程执行、任务调度和资源回收为这些功能提供基础支撑。
+MonoBridge 是**面向 Mono 游戏扩展与辅助功能开发的 C++ 桥接框架**。连接游戏已有或宿主自行初始化的 Mono 运行时，提供类型化托管方法调用、字段读写和对象生命周期管理，支持宿主注入执行器或使用默认串行执行器，统一管理任务调度、停止清理与错误诊断。可用于状态查看、参数调整、调试工具和额外辅助功能。
 
 主要接入场景是**游戏已经运行的 Mono 环境**；也可连接消费方自行初始化的 Mono，用于独立工具与测试。游戏规则、版本映射、功能界面和部署方式由使用方决定，库提供可复用的桥接接口。语言最低要求为 C++17，消费方可以选择更高的 C++ 标准。
 
-> **项目状态**：`0.1.0` 开发版，采用 [MIT License](LICENSE)。当前公开版本验证于 Windows x64 / Visual Studio 2022；真实游戏宿主与不同 Mono 分支仍需独立验收。[查看已验证范围](docs/validation.md)。
+> **项目状态**：`0.1.0` 开发版，采用 [MIT License](LICENSE)。公开源码基线已在 Windows x64 / Visual Studio 2022 验证。本地后续开发另已通过真实 Mono 独立进程生命周期与静态 SDK 消费测试；新增实现未包含在本次文档提交中，详见分基线记录。[查看已验证范围](docs/validation.md)。
 
 <a name="capabilities"></a>
 
@@ -183,7 +183,7 @@ docs/                  架构、接入、验证与双语说明
 - [线程、对象与关闭](docs/host-object-architecture.md) · [验证范围](docs/validation.md)
 - [贡献指南](CONTRIBUTING.md) · [源码开放与分发](docs/publishing.md)
 
-当前库测试使用受控后端、Mono 符号模拟和本机 .NET Framework 托管入口。真实 Mono 分支、GC 压力及消费环境联测仍需完成；不据此承诺任意 Mono/Unity 分支或跨系统兼容。实际测试命令、结果与限制见验证说明。
+2026-12-09：公开源码基线的 Debug/Release CTest 各 **7/7**、安装后独立消费者各 **2/2**；本地后续运行时配置各 **9/9**，包含真实 Mono 自有对象生命周期各 **19 条检查**，新静态 SDK 独立消费者各 **2/2**。托管入口通过 **23 组、424 条检查**。本地新增源码和夹具尚未随本次文档发布；游戏宿主、其他 Mono 分支、长期 GC 压力与动态 Domain 卸载仍需分别验收。[查看配置、基线和实际结果](docs/validation.md)。
 
 <!-- project-boundaries -->
 项目职责、文档归属与本次提交范围见[项目边界](docs/project-boundaries.md)。功能以所检出提交的公开头与源码为准；本机未提交的重构不自动构成仓库交付。

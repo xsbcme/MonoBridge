@@ -12,7 +12,7 @@ Mono itself is not included. Actual runtimes and any third-party dependencies re
 
 ## Version and validation scope
 
-`0.1.0` is a development version. Current validation targets Windows x64 / Visual Studio 2022; C++17 is the minimum language requirement. Native controlled tests, .NET Framework managed tests and documentation checks are recorded separately in [validation](validation.en.md). Real Mono forks, GC pressure, Domain unloading and actual host integration require separate acceptance.
+`0.1.0` is a development version. Current validation targets Windows x64 / Visual Studio 2022; C++17 is the minimum language requirement. Controlled native, managed entry and documentation tests passed; later local sources also passed real Mono separate-process lifecycle tests and fresh static-SDK consumer checks. [Validation](validation.en.md) separates the source baselines; this documentation publication excludes local implementation additions. Other Mono forks, sustained GC pressure, Domain unloading and game hosts require separate acceptance.
 
 Source visibility, Git tags and GitHub Releases are maintained separately. Public source does not automatically create a stable release, binary package or cross-platform compatibility guarantee. A complete independent Hook engine is outside the current delivered capabilities.
 

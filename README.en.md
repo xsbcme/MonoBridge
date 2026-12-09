@@ -8,11 +8,11 @@
   <a href="#capabilities">Capabilities</a> · <a href="#quick-start">Quick start</a> · <a href="#integration">Integration</a> · <a href="#architecture">Architecture</a> · <a href="docs/README.en.md">Documentation</a>
 </p>
 
-MonoBridge is a **C++ framework for extending Mono-based games**. It connects native extensions to managed game code, providing method calls, field access and object handling for state inspection, parameter adjustment, debugging tools and companion features. Execution control, scheduling and resource cleanup support those features.
+MonoBridge is a **C++ bridge framework for Mono game extensions and companion features**. It connects to an existing game runtime or consumer-initialized Mono, providing typed managed calls, field access and object lifetime management. Inject a host executor or use the default serial executor, with shared task scheduling, shutdown cleanup and error diagnostics. Use these APIs to build state inspection, parameter adjustment, debugging tools and companion features.
 
 The primary integration scenario connects to **Mono already running inside a game**. A consumer-initialized Mono runtime can also support standalone tools and tests. Consumers define game rules, version mappings, interfaces and deployment; the library supplies reusable bridge APIs. C++17 is the minimum language requirement; consumers can select a newer C++ standard.
 
-> **Project status:** `0.1.0` development version, licensed under the [MIT License](LICENSE). The public version is validated on Windows x64 / Visual Studio 2022; real game hosts and different Mono forks require separate acceptance. See [validation scope](docs/validation.en.md).
+> **Project status:** `0.1.0` development version, licensed under the [MIT License](LICENSE). The public source baseline is validated on Windows x64 / Visual Studio 2022. Later local development also passed real Mono separate-process lifecycle and static-SDK consumer tests; those implementation additions are not included in this documentation commit. See the baseline-specific record. See [validation scope](docs/validation.en.md).
 
 <a name="capabilities"></a>
 
@@ -183,7 +183,7 @@ docs/                  Architecture, integration, validation and bilingual guide
 - [Threads, objects and shutdown](docs/host-object-architecture.en.md) · [Validation scope](docs/validation.en.md)
 - [Contributing](CONTRIBUTING.en.md) · [Public source and distribution](docs/publishing.en.md)
 
-Current tests use controlled backends, simulated Mono symbols and local .NET Framework managed entry points. Real Mono forks, GC pressure and consumer-environment integration still need acceptance; these tests do not promise arbitrary Mono/Unity or cross-system compatibility. Validation describes actual commands, results and limits.
+December 9, 2026: the public source baseline passed Debug/Release CTest **7/7 each** and installed consumers **2/2 each**. Later local runtime development passed **9/9 each**, including **19 owned-object real Mono lifecycle checks each**, plus fresh static-SDK consumers **2/2 each**. The managed entry passed **23 groups and 424 checks**. Local implementation additions and fixtures are not published in this documentation commit. Game hosts, other forks, sustained GC pressure and dynamic Domain unloading require separate acceptance. [Configurations, baselines and results](docs/validation.en.md).
 
 <!-- project-boundaries -->
 See [project boundaries](docs/project-boundaries.en.md) for responsibilities, documentation ownership and this commit’s scope. Features follow checked-out public headers and source; uncommitted local refactors are not repository deliverables.

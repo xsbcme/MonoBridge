@@ -9,7 +9,7 @@ find_package(MonoBridge 0.1 CONFIG REQUIRED COMPONENTS Mono)
 target_link_libraries(your_target PRIVATE MonoBridge::Mono)
 ```
 
-通过 CMAKE_PREFIX_PATH 指向包根目录。消费方初始化并持有 Mono；库不会替宿主启动、卸载或选择业务程序集。
+通过 CMAKE_PREFIX_PATH 指向包根目录。连接游戏已有的 Mono，或由独立消费方先初始化 Mono；运行时所有者保证其存活。库不会替宿主启动、卸载或选择业务程序集。本地后续 SDK 的验收与当前公开源码基线分开记录在[验证范围](../../docs/validation.md)，不能混用包身份。
 
 | 目标 | 用途 |
 |---|---|

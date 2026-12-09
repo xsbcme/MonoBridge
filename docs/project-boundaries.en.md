@@ -18,7 +18,11 @@ General guides use neutral host/type/member examples, without requiring another 
 
 Business mappings, actual application acceptance, combined publication and handoffs belong in consumers or outside the workspace repository. Decompiled materials, machine directories, temporary logs and old packages are neither library usage guides nor dependency provenance evidence.
 
-## What this commit publishes
+## Local development acceptance and remote publication scope
+
+On December 9, 2026, local runtime sources passed Debug/Release CTest 9/9 each (including 19 owned-object real Mono lifecycle checks each), 424 managed entry checks, and fresh static-SDK consumers 2/2 each. The SDK disables optional Hook targets and supports default and injected executors. See [latest validation](validation.en.md) for evidence and configuration. These are local development results; this documentation maintenance does not publish new implementation sources.
+
+### Existing public commits
 
 Published sources retain the committed library implementation baseline, with the MIT license and publication documentation. Local uncommitted lifecycle and Hook extensions are not included. Public headers, CMake targets, companion assemblies and interfaces follow the checked-out commit.
 

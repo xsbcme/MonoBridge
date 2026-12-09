@@ -2,6 +2,25 @@
 
 [中文](validation.md) | **English**
 
+## December 9, 2026 latest validation status and source baselines
+
+Real Mono separate-process tests have passed on later local development sources. A blanket statement that the project has never been tested on real Mono is outdated. This documentation commit retains the published implementation; the two result sets below apply to different sources and cannot replace each other.
+
+| Scope | Published implementation baseline | Later local runtime development |
+|---|---|---|
+| Windows x64 / VS2022 Debug and Release CTest | 7/7 each | 9/9 each |
+| Owned-object real Mono lifecycle | Not executed on this baseline | 19 checks each, zero failures; included in the nine CTest entries |
+| Independent installed static-SDK consumers | 2/2 each | 2/2 each |
+| .NET Framework managed entry | 23 groups, 424 checks, zero failures | 23 groups, 424 checks, zero failures |
+
+The published implementation baseline is `c3212b49b5821057ad2493210c6e95e723bb41da`; this documentation commit does not change its runtime code. Later local native validation enables `/WX` and disables optional Hook targets and compatibility adapters. Its static SDK contains five libraries per configuration, Debug `/MDd` and Release `/MD`; all 37 manifest entries covering headers, libraries and CMake configuration passed verification. Local package identity: `a5e10d395d5025af382ce436ecbfe78434e0dafe765e818b29f9c81a4e817ffe`. This package corresponds to local development sources, not a binary release of the published commit above.
+
+The real fixture uses an existing local Unity Mono runtime and matching framework assemblies in an owned separate process with owned assemblies. It checks object returns, reference lifetime, invalidation, release and shutdown without launching or attaching to a game. Mono is not redistributed. Application-specific adaptation and combined acceptance records belong to consumers.
+
+Local implementation additions, fixtures and runtime-only packaging switches are not published in this documentation commit, so the nine-entry configuration cannot be reproduced from this public checkout. Commands below apply to the published baseline; future implementation publication needs matching sources, migration notes and reproducible evidence. Test counts from different configurations are not directly comparable.
+
+Game-host entry points, other Mono forks, sustained GC pressure, multi-Domain behavior and dynamic Domain unloading need separate acceptance. Passing local tests does not accept those scenarios or create a GitHub Release. Historical entries below retain their original scope.
+
 Recorded December 8, 2026, from the independent MonoBridge source directory rather than old workspace caches. Environment: Windows 10 x64, MSVC 19.44.35225, Windows SDK 10.0.26100 and Visual Studio 2022.
 
 ## Results from this pass
@@ -43,7 +62,7 @@ Generate static SDKs in new directories and check bilingual entries, share/monob
 
 ## Not yet accepted
 
-- Full calls, GC pressure and multi-Domain behavior on real Mono/Unity runtime forks.
+- Real Mono calls on the published implementation baseline, plus other Unity/Mono forks, sustained GC pressure and multi-Domain behavior. Separate-process tests on later local sources passed; see the latest entry above.
 - Actual consumer entry, business-object invalidation, long-running operation and unloading.
 - Linux/macOS, arbitrary compiler combinations and dynamic Domain unloading.
 - Type/resource contracts of arbitrary third-party Backends.
