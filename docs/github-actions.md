@@ -26,14 +26,14 @@ ZIP 内同样保留 `release-info.json`。解压后，将完整目录加入 `CMA
 
 ## 发布版本
 
-先合并并验证源码和文档，再确保根 `CMakeLists.txt` 的 `project(MonoBridge VERSION ...)` 与标签一致。例如项目版本为 `0.1.1` 时：
+先合并并验证源码和文档，再确保根 `CMakeLists.txt` 的 `project(MonoBridge VERSION ...)` 与标签一致。例如项目版本为 `0.1.2` 时：
 
 ```powershell
-git tag v0.1.1
-git push origin v0.1.1
+git tag v0.1.2
+git push origin v0.1.2
 ```
 
-也接受 `v0.1.1-rc.1` 等预发布标签。版本不匹配会立即失败。`0.x` 和带预发布后缀的版本标记为 prerelease，不设置为 Latest。
+也接受 `v0.1.2-rc.1` 等预发布标签。版本不匹配会立即失败。`0.x` 和带预发布后缀的版本标记为 prerelease，不设置为 Latest。
 
 上传先进入草稿，全部附件成功后才公开。已公开的同名 Release 不覆盖；同名附件也不覆盖。如果上传中断，先检查草稿和 Actions 日志，清理草稿中的本次失败附件后再重跑失败任务。已公开的产物需要修复时，发布新版本和新标签。
 
@@ -49,7 +49,7 @@ git push origin v0.1.1
 
 ```powershell
 ./scripts/ci/BuildRelease.ps1 -WorkDirectory C:/temp/monobridge-ci
-# 也可用 -Tag v0.1.1 验证标签格式和版本一致性；本地脚本不会上传。
+# 也可用 -Tag v0.1.2 验证标签格式和版本一致性；本地脚本不会上传。
 ```
 
 脚本、工作流与本地结果不代表云端已运行成功。以对应提交的 Actions 状态和 Release 附件为准；仅添加工作流不会补发已有标签，也不会自动创建版本标签。

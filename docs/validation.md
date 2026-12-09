@@ -4,7 +4,7 @@
 
 本页描述 0.1.0 已发布实现的验证基线。结果来自 Windows x64 / Visual Studio 2022；对应版本的云端执行记录见 GitHub Actions。测试数量随构建选项变化，CTest 条目与托管断言分别统计。
 
-0.1.1 为文档维护版，运行时代码沿用 0.1.0。下表保留该实现基线的结果；新版本的构建和包验证以对应 Actions 运行记录为准。
+0.1.2 为文档与打包维护版，运行时代码沿用 0.1.0。下表保留该实现基线的结果；新版本的构建和包验证以对应 Actions 运行记录为准。
 
 ## 已验证范围
 
@@ -27,13 +27,13 @@ cmake --build --preset debug --parallel
 ctest --preset debug
 cmake --build --preset release --parallel
 ctest --preset release
-.\scriptsuild_managed_tests.cmd
+.\scripts\build_managed_tests.cmd
 python -B scripts/verify_docs.py
 ```
 
 托管脚本查找 Windows .NET Framework 4 的 C# 编译器，也可构建 `monobridge_managed_tests` 目标。这组托管入口测试不等于在 Mono 运行时执行。
 
-静态 SDK 在新目录生成，解压后仅通过 `find_package` 构建独立消费者，核对配置、头、库、伴随资料和包身份；参见[打包说明](../tools/binary-package/README.md)。文件摘要用于发现混装与意外修改，不证明运行库兼容性。
+静态 SDK 在新目录生成，解压后仅通过 `find_package` 构建独立消费者，核对配置、头、库、伴随资料和包身份；SDK 目标与配置见包内 README；源码打包入口为 tools/binary-package/Build.ps1。文件摘要用于发现混装与意外修改，不证明运行库兼容性。
 
 ## 实际 Mono 与宿主验收
 

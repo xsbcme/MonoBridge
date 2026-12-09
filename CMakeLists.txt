@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(MonoBridge VERSION 0.1.1 LANGUAGES CXX)
+project(MonoBridge VERSION 0.1.2 LANGUAGES CXX)
 
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
@@ -172,7 +172,8 @@ install(EXPORT MonoBridgeTargets NAMESPACE MonoBridge::
 install(FILES docs/architecture.md docs/architecture.en.md
     docs/host-object-architecture.md docs/host-object-architecture.en.md
     docs/integration.md docs/integration.en.md
-    DESTINATION ${CMAKE_INSTALL_DATADIR}/monobridge/docs)
+    docs/validation.md docs/validation.en.md
+    DESTINATION ${CMAKE_INSTALL_DATADIR}/monobridge/docs COMPONENT Documentation)
 configure_package_config_file(cmake/MonoBridgeConfig.cmake.in
     ${CMAKE_CURRENT_BINARY_DIR}/MonoBridgeConfig.cmake
     INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/MonoBridge)

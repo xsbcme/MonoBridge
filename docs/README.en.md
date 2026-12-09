@@ -4,7 +4,7 @@
 
 MonoBridge supports C++ extensions and companion features for Mono-based games. Start with the game's existing Mono environment; a consumer-initialized runtime can also support standalone tools and tests.
 
-For the 0.1.1 development snapshot, updated December 9, 2026. Actual public headers and current build results take precedence.
+For the 0.1.2 development snapshot, updated December 9, 2026. Actual public headers and current build results take precedence.
 
 | Entry | Contents |
 |---|---|

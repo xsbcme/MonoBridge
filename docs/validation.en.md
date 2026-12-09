@@ -4,7 +4,7 @@
 
 This page describes the released 0.1.0 implementation baseline on Windows x64 / Visual Studio 2022. Consult GitHub Actions for version-specific cloud runs. Counts depend on build options; CTest entries and managed assertions are separate measures.
 
-Version 0.1.1 is a documentation maintenance release with the same runtime implementation as 0.1.0. The table retains that implementation baseline; consult the matching Actions run for new-version build and package checks.
+Version 0.1.2 is a documentation and packaging maintenance release with the same runtime implementation as 0.1.0. The table retains that implementation baseline; consult the matching Actions run for new-version build and package checks.
 
 ## Verified scope
 
@@ -27,13 +27,13 @@ cmake --build --preset debug --parallel
 ctest --preset debug
 cmake --build --preset release --parallel
 ctest --preset release
-.\scriptsuild_managed_tests.cmd
+.\scripts\build_managed_tests.cmd
 python -B scripts/verify_docs.py
 ```
 
 The managed script locates the Windows .NET Framework 4 C# compiler. The `monobridge_managed_tests` target is an alternative. These managed-entry tests are not execution on Mono.
 
-Generate the static SDK in a fresh directory. After extraction, build an independent consumer using only `find_package`, checking configurations, headers, libraries, companion materials and package identity. See [packaging](../tools/binary-package/README.en.md). Digests detect mixed files and accidental modification, not runtime compatibility.
+Generate the static SDK in a fresh directory. After extraction, build an independent consumer using only `find_package`, checking configurations, headers, libraries, companion materials and package identity. See the bundled README for SDK targets and configuration; the source packaging entry is tools/binary-package/Build.ps1. Digests detect mixed files and accidental modification, not runtime compatibility.
 
 ## Actual Mono and host acceptance
 

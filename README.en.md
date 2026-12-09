@@ -12,7 +12,7 @@ MonoBridge is a **C++ bridge framework for Mono game extensions and companion fe
 
 The primary integration scenario connects to **Mono already running inside a game**. A consumer-initialized Mono runtime can also support standalone tools and tests. Consumers define game rules, version mappings, interfaces and deployment; the library supplies reusable bridge APIs. C++17 is the minimum language requirement; consumers can select a newer C++ standard.
 
-> **Project status** — Development release `0.1.1`, under [MIT](LICENSE). Builds, managed entry points and installed SDK consumers are verified on Windows x64 / Visual Studio 2022. See [validation](docs/validation.en.md).
+> **Project status** — Development release `0.1.2`, under [MIT](LICENSE). Builds, managed entry points and installed SDK consumers are verified on Windows x64 / Visual Studio 2022. See [validation](docs/validation.en.md).
 
 <a name="capabilities"></a>
 

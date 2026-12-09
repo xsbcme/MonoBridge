@@ -12,7 +12,7 @@ MonoBridge 是**面向 Mono 游戏扩展与辅助功能开发的 C++ 桥接框�
 
 主要接入场景是**游戏已经运行的 Mono 环境**；也可连接消费方自行初始化的 Mono，用于独立工具与测试。游戏规则、版本映射、功能界面和部署方式由使用方决定，库提供可复用的桥接接口。语言最低要求为 C++17，消费方可以选择更高的 C++ 标准。
 
-> **项目状态**：`0.1.1` 开发版，采用 [MIT License](LICENSE)。Windows x64 / Visual Studio 2022 的构建、托管入口及安装 SDK 已验证，实际范围见[验证指南](docs/validation.md)。
+> **项目状态**：`0.1.2` 开发版，采用 [MIT License](LICENSE)。Windows x64 / Visual Studio 2022 的构建、托管入口及安装 SDK 已验证，实际范围见[验证指南](docs/validation.md)。
 
 <a name="capabilities"></a>
 

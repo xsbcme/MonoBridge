@@ -26,14 +26,14 @@ The ZIP also contains `release-info.json`. Extract it and add the complete direc
 
 ## Publishing a version
 
-Merge and validate sources and documents first. The tag must match `project(MonoBridge VERSION ...)` in the root `CMakeLists.txt`. For project version `0.1.1`:
+Merge and validate sources and documents first. The tag must match `project(MonoBridge VERSION ...)` in the root `CMakeLists.txt`. For project version `0.1.2`:
 
 ```powershell
-git tag v0.1.1
-git push origin v0.1.1
+git tag v0.1.2
+git push origin v0.1.2
 ```
 
-Prerelease tags such as `v0.1.1-rc.1` are also accepted. Version mismatches fail immediately. Versions starting with `0.` and tags with prerelease suffixes are marked as prereleases and are not set as Latest.
+Prerelease tags such as `v0.1.2-rc.1` are also accepted. Version mismatches fail immediately. Versions starting with `0.` and tags with prerelease suffixes are marked as prereleases and are not set as Latest.
 
 Uploads go to a draft, which is published only after all assets upload successfully. An existing published Release is never overwritten; existing asset names are not overwritten either. After an interrupted upload, inspect the draft and Actions logs, remove assets from that failed attempt, and rerun the failed job. Corrections to published assets require a new version and tag.
 
@@ -49,7 +49,7 @@ Run the same pipeline locally with a fresh output directory outside the source t
 
 ```powershell
 ./scripts/ci/BuildRelease.ps1 -WorkDirectory C:/temp/monobridge-ci
-# Add -Tag v0.1.1 to check tag syntax and version matching; the local script never uploads.
+# Add -Tag v0.1.2 to check tag syntax and version matching; the local script never uploads.
 ```
 
 Workflow configuration and local results do not prove a successful cloud run. Check the Actions status for the relevant commit and its Release assets. Adding the workflow does not republish existing tags or create version tags automatically.
