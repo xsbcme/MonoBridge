@@ -2,7 +2,11 @@
 
 [中文](architecture.md) | **English**
 
-Version 0.1.0, documentation updated December 8, 2026. This records modules, state transitions, extension points and acceptance boundaries; future work is listed separately.
+Version 0.1.0, documentation updated December 9, 2026.
+
+MonoBridge supplies reusable bridge capabilities for C++ extensions and companion features on Mono-based games. It primarily connects to an existing game runtime and can also connect to consumer-initialized Mono. Runtime ownership and executor selection are independent. Consumers implement concrete game features, version mappings and deployment.
+
+This records the supporting modules, state transitions, extension points and acceptance boundaries; future work is listed separately.
 
 ## 1. Dependency direction
 

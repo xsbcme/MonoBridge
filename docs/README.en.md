@@ -2,12 +2,14 @@
 
 [中文](README.md) | **English**
 
+MonoBridge supports C++ extensions and companion features for Mono-based games. Start with the game's existing Mono environment; a consumer-initialized runtime can also support standalone tools and tests.
+
 For the 0.1.0 development snapshot, updated December 9, 2026. Actual public headers and current build results take precedence.
 
 | Entry | Contents |
 |---|---|
 | [Project boundaries and publication status](project-boundaries.en.md) | Library/consumer responsibilities, documentation ownership and source publication scope |
-| [Project home](../README.en.md) | Capabilities, quick start, architecture illustration and target choices |
+| [Project home](../README.en.md) | Game-extension use cases, two runtime sources, quick start and architecture |
 | [Integration](integration.en.md) | Builds, invocation, phases, tasks, features and shutdown ordering |
 | [Architecture and implementation](architecture.en.md) | Ownership, state machines, locks, types and extensions |
 | [Host execution and object lifetimes](host-object-architecture.en.md) | Lane/Executor, roots, release and unloading boundaries |

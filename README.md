@@ -1,20 +1,34 @@
 <p align="center">
-  <img src="docs/assets/brand/monobridge-banner.svg" alt="MonoBridge — Native code. Managed world." width="100%">
+  <img src="docs/assets/brand/monobridge-banner.svg" alt="MonoBridge — Extend Mono games with C++." width="100%">
 </p>
 
 <p align="center"><strong>中文</strong> · <a href="README.en.md">English</a></p>
-<p align="center"><strong>类型化调用，明确的生命周期，由宿主掌控的执行方式。</strong></p>
+<p align="center"><strong>用 C++ 为 Mono 游戏构建扩展与辅助功能。</strong></p>
 <p align="center">
   <a href="#capabilities">能力</a> · <a href="#quick-start">快速开始</a> · <a href="#integration">接入方式</a> · <a href="#architecture">架构</a> · <a href="docs/README.md">完整文档</a>
 </p>
 
-MonoBridge 是**面向 C++ 的模块化 Mono 桥接框架**，可独立嵌入原生项目。通过类型化方法、作用域、执行通道和对象句柄，把原生调用与已运行的 Mono 环境连接起来；把业务状态和宿主入口留给消费方。语言最低要求为 C++17，消费方可以选择更高的 C++ 标准。
+MonoBridge 是**面向 Mono 游戏的 C++ 扩展框架**。它把原生扩展连接到游戏的托管世界，让你围绕方法调用、字段读写和对象访问，开发状态查看、参数调整、调试工具及额外辅助功能。线程执行、任务调度和资源回收为这些功能提供基础支撑。
 
-> **项目状态**：`0.1.0` 开发版，采用 [MIT License](LICENSE)。当前验证平台为 Windows x64 / Visual Studio 2022；真实 Mono 与宿主联测仍需完成。这里不分发 Mono 运行时。
+主要接入场景是**游戏已经运行的 Mono 环境**；也可连接消费方自行初始化的 Mono，用于独立工具与测试。游戏规则、版本映射、功能界面和部署方式由使用方决定，库提供可复用的桥接接口。语言最低要求为 C++17，消费方可以选择更高的 C++ 标准。
+
+> **项目状态**：`0.1.0` 开发版，采用 [MIT License](LICENSE)。当前公开版本验证于 Windows x64 / Visual Studio 2022；真实游戏宿主与不同 Mono 分支仍需独立验收。[查看已验证范围](docs/validation.md)。
 
 <a name="capabilities"></a>
 
-## 从一次调用，到完整收尾
+## 从游戏功能出发
+
+| 你要实现的功能 | 使用的桥接能力 |
+|---|---|
+| **状态查看与调试** | 绑定托管方法和字段，将读取结果交给自己的工具或界面 |
+| **参数调整与辅助操作** | 在游戏允许的入口读写已绑定字段，调用现有托管逻辑 |
+| **持续跟踪游戏对象** | 用 ObjectRef / WeakRef 表达引用关系，处理对象与 Runtime 的归属 |
+| **组合多个扩展功能** | 独立作用域、任务取消和可选 Application 编排功能启停 |
+| **接入自己的线程与工具链** | 注入执行器和符号来源，或选用默认串行执行器 |
+
+这些是使用库开发功能的方式；具体游戏成员、功能逻辑与版本适配由消费方实现。线程附着只满足 Mono API 的接入要求，游戏主线程或帧阶段要求仍须由消费方通过执行器和入口约束保证。
+
+## 支撑功能的基础能力
 
 | 关注点 | MonoBridge 提供 |
 |---|---|
@@ -28,24 +42,6 @@ MonoBridge 是**面向 C++ 的模块化 Mono 桥接框架**，可独立嵌入原
 | **按需编排** | 可选 Application：能力依赖、功能启停、资源恢复台账 |
 
 支持的基础值类型为 `void`、`bool`、`int32`、`int64`、`float`、`double` 和 UTF-8 `string`。对象与成员的支持范围由实际后端决定。数组、自定义值类型、泛型实例化、Hook、动态 Domain 卸载和运行中重连仍需独立扩展及验收。
-
-<a name="architecture"></a>
-
-## 清晰的边界，可替换的接入
-
-<img src="docs/assets/brand/monobridge-architecture.svg" alt="宿主、MonoBridge Runtime 与 Mono 的职责边界" width="100%">
-
-**Lane 与 Executor 分工明确。** Lane 校验调用者进入 Runtime 的线程和时机；Executor 决定 Mono API 实际执行在哪条线程。使用宿主执行器时，应持续驱动队列至释放完成，避免调用线程与执行线程互相等待。
-
-| CMake 目标 | 用途 |
-|---|---|
-| `MonoBridge::Runtime` | 生命周期、Scope、Lane、任务与诊断；支持自定义 Backend |
-| `MonoBridge::Mono.Host` | 接受宿主 Executor 的 Mono 后端，不链接默认工作线程实现 |
-| `MonoBridge::Executor.Serial` | 可选的单线程 FIFO 执行器 |
-| `MonoBridge::Mono` | 默认 Mono 工厂，未注入时创建串行工作线程 |
-| `MonoBridge::Application` | 可选的能力、功能与资源编排，依赖 Runtime |
-
-宿主负责 Mono 初始化、程序集加载、Domain/映像的存活期、实际入口和业务语义。MonoBridge 负责连接、调用、调度和资源生命周期。[查看架构 →](docs/architecture.md)
 
 <a name="quick-start"></a>
 
@@ -63,7 +59,7 @@ cmake --build --preset release --parallel
 ctest --preset release
 ```
 
-`monobridge_counter` 使用内存后端，无需启动 Mono；`monobridge_layered_counter` 演示可选 Application 层。它们是可重复运行的库用法示例，不代表真实 Mono 环境验收。
+`monobridge_counter` 使用内存后端，让你先熟悉绑定、提交和停止流程；`monobridge_layered_counter` 演示可选的功能编排。游戏接入沿用这些契约，改用 Mono 后端和实际游戏成员。内存样例与消费方自行初始化真实 Mono 的测试是不同路径。
 
 ```cpp
 #include <monobridge/runtime.hpp>
@@ -88,7 +84,14 @@ auto stopped = runtime.stop(); // 观察 stopped.completed()，再释放外部�
 
 <a name="integration"></a>
 
-## 按宿主环境选择接入
+## 两种运行时来源，同一套桥接接口
+
+| 接入场景 | Mono 从哪里来 | 消费方如何接入 |
+|---|---|---|
+| **游戏内扩展：主要场景** | 游戏已初始化并加载程序集 | 提供已有运行库符号和目标 Domain，在确认的游戏入口执行扩展功能 |
+| **独立工具与测试** | 消费方自行加载、初始化并持有 Mono | 初始化完成后连接，停止桥接并释放句柄后再清理自己的运行时 |
+
+两种场景都通过 `MonoOptions` 提供符号来源、目标 Domain 和可选映像解析。MonoBridge 不创建第二个运行时来替代游戏的 Mono，也不负责初始化或关闭 Mono 本身；本仓库不分发 Mono 运行时。**运行时来源与执行器选择相互独立**：宿主注入和默认串行执行器是调度方式。
 
 源码接入：
 
@@ -99,7 +102,7 @@ target_link_libraries(your_target PRIVATE MonoBridge::Mono)
 
 已有执行线程时链接 `MonoBridge::Mono.Host`，通过 `MonoOptions::executor` 注入并调用 `make_mono_backend_with_executor`。只需要调度及自定义后端时，设置 `MONOBRIDGE_BUILD_MONO=OFF`，链接 `MonoBridge::Runtime`。子目录接入默认不构建样例和测试。
 
-连接宿主已加载的 Mono，使用实际模块名、程序集和成员名：
+主要场景：连接游戏已加载的 Mono。使用目标环境的实际模块名、Domain、程序集和成员名：
 
 ```cpp
 #include <monobridge/mono.hpp>
@@ -128,6 +131,24 @@ target_link_libraries(your_target PRIVATE MonoBridge::Mono)
 ```
 
 设置 `CMAKE_PREFIX_PATH` 指向完整开发包。打包脚本提供 Windows x64、Debug `/MDd` 和 Release `/MD` 静态库、头文件与配置，消费方须匹配编译器和运行库。包身份与摘要检查识别混装、缺失和意外修改，不代替来源信任或运行时兼容性验收。[开发包说明 →](tools/binary-package/README.md)
+
+<a name="architecture"></a>
+
+## 清晰的边界，可替换的接入
+
+<img src="docs/assets/brand/monobridge-architecture.svg" alt="宿主、MonoBridge Runtime 与 Mono 的职责边界" width="100%">
+
+**Lane 与 Executor 分工明确。** Lane 校验调用者进入 Runtime 的线程和时机；Executor 决定 Mono API 实际执行在哪条线程。使用宿主执行器时，应持续驱动队列至释放完成，避免调用线程与执行线程互相等待。
+
+| CMake 目标 | 用途 |
+|---|---|
+| `MonoBridge::Runtime` | 生命周期、Scope、Lane、任务与诊断；支持自定义 Backend |
+| `MonoBridge::Mono.Host` | 接受宿主 Executor 的 Mono 后端，不链接默认工作线程实现 |
+| `MonoBridge::Executor.Serial` | 可选的单线程 FIFO 执行器 |
+| `MonoBridge::Mono` | 默认 Mono 工厂，未注入时创建串行工作线程 |
+| `MonoBridge::Application` | 可选的能力、功能与资源编排，依赖 Runtime |
+
+游戏接入时，游戏拥有 Mono 初始化、程序集加载及最终清理；消费方选择已有 Domain 和程序集，安排实际入口，并保证桥接资源先于运行时销毁。独立工具中，这些运行时职责由工具自身承担。MonoBridge 负责连接、调用、调度和桥接资源生命周期。[查看架构 →](docs/architecture.md)
 
 ## 停止是一个可观察的过程
 
@@ -162,7 +183,7 @@ docs/                  架构、接入、验证与双语说明
 - [线程、对象与关闭](docs/host-object-architecture.md) · [验证范围](docs/validation.md)
 - [贡献指南](CONTRIBUTING.md) · [源码开放与分发](docs/publishing.md)
 
-当前库测试使用受控后端、Mono 符号模拟和本机 .NET Framework 托管入口。真实 Mono 分支、GC 压力及消费环境联测仍需完成；不据此承诺任意 Mono/Unity 分支或跨系统兼容。实际测试命令、结果与限制见验证说明，不提供未运行的 CI 徽章。
+当前库测试使用受控后端、Mono 符号模拟和本机 .NET Framework 托管入口。真实 Mono 分支、GC 压力及消费环境联测仍需完成；不据此承诺任意 Mono/Unity 分支或跨系统兼容。实际测试命令、结果与限制见验证说明。
 
 <!-- project-boundaries -->
 项目职责、文档归属与本次提交范围见[项目边界](docs/project-boundaries.md)。功能以所检出提交的公开头与源码为准；本机未提交的重构不自动构成仓库交付。

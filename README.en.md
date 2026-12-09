@@ -1,20 +1,34 @@
 <p align="center">
-  <img src="docs/assets/brand/monobridge-banner.svg" alt="MonoBridge — Native code. Managed world." width="100%">
+  <img src="docs/assets/brand/monobridge-banner.svg" alt="MonoBridge — Extend Mono games with C++." width="100%">
 </p>
 
 <p align="center"><a href="README.md">中文</a> · <strong>English</strong></p>
-<p align="center"><strong>Typed calls. Explicit lifetimes. Host-controlled execution.</strong></p>
+<p align="center"><strong>Build extensions and companion features for Mono games with C++.</strong></p>
 <p align="center">
   <a href="#capabilities">Capabilities</a> · <a href="#quick-start">Quick start</a> · <a href="#integration">Integration</a> · <a href="#architecture">Architecture</a> · <a href="docs/README.en.md">Documentation</a>
 </p>
 
-MonoBridge is a **modular C++ framework for Mono integration**, designed to embed in native projects. Typed methods, scopes, execution lanes and object handles connect native calls to an already running Mono environment. Business state and host entry points remain application-owned. C++17 is the minimum language requirement; consumers can select a newer C++ standard.
+MonoBridge is a **C++ framework for extending Mono-based games**. It connects native extensions to managed game code, providing method calls, field access and object handling for state inspection, parameter adjustment, debugging tools and companion features. Execution control, scheduling and resource cleanup support those features.
 
-> **Project status:** `0.1.0` development version, licensed under the [MIT License](LICENSE). Current validation targets Windows x64 / Visual Studio 2022; real Mono and host acceptance remain in progress. No Mono runtime is distributed here.
+The primary integration scenario connects to **Mono already running inside a game**. A consumer-initialized Mono runtime can also support standalone tools and tests. Consumers define game rules, version mappings, interfaces and deployment; the library supplies reusable bridge APIs. C++17 is the minimum language requirement; consumers can select a newer C++ standard.
+
+> **Project status:** `0.1.0` development version, licensed under the [MIT License](LICENSE). The public version is validated on Windows x64 / Visual Studio 2022; real game hosts and different Mono forks require separate acceptance. See [validation scope](docs/validation.en.md).
 
 <a name="capabilities"></a>
 
-## From a typed call to a completed shutdown
+## Start with the game feature
+
+| What you want to build | Bridge capabilities to use |
+|---|---|
+| **State inspection and debugging** | Bind managed methods and fields, then present readings in your own tools or interface |
+| **Parameter adjustment and helper actions** | Read/write bound fields and invoke existing managed logic at valid game entry points |
+| **Track game objects** | Express references with ObjectRef / WeakRef and check runtime ownership |
+| **Compose extension features** | Isolate scopes, cancel tasks and optionally orchestrate feature activation with Application |
+| **Use your own execution and tooling** | Inject an executor and symbol source, or select the default serial executor |
+
+These are ways to build features with the library. Consumers implement game-member mappings, feature logic and version adaptation. Mono thread attachment alone does not satisfy game main-thread or frame-phase requirements; consumers enforce those through execution and entry contracts.
+
+## Infrastructure behind the features
 
 | Concern | What MonoBridge provides |
 |---|---|
@@ -28,24 +42,6 @@ MonoBridge is a **modular C++ framework for Mono integration**, designed to embe
 | **Compose optionally** | Application layer for capabilities, feature lifecycles and resource compensation |
 
 Basic values include `void`, `bool`, `int32`, `int64`, `float`, `double` and UTF-8 `string`. Object/member support depends on the selected backend. Arrays, custom value types, generic instantiation, hooks, dynamic Domain unloading and live reconnection require separate extensions and acceptance.
-
-<a name="architecture"></a>
-
-## Clear boundaries. Replaceable integration.
-
-<img src="docs/assets/brand/monobridge-architecture.svg" alt="Host, MonoBridge Runtime and Mono ownership boundaries" width="100%">
-
-**Lane and Executor have different jobs.** A Lane validates the caller's thread and entry phase; an Executor determines where Mono APIs actually run. Keep host executors pumping through release and avoid circular waits between calling and execution threads.
-
-| CMake target | Purpose |
-|---|---|
-| `MonoBridge::Runtime` | Lifecycle, Scope, Lane, tasks and diagnostics; accepts custom Backend implementations |
-| `MonoBridge::Mono.Host` | Mono backend accepting a host Executor, without linking the default worker implementation |
-| `MonoBridge::Executor.Serial` | Optional single-thread FIFO executor |
-| `MonoBridge::Mono` | Default Mono factory; creates a serial worker when no executor is injected |
-| `MonoBridge::Application` | Optional capability, feature and resource orchestration, depending on Runtime |
-
-Hosts own Mono initialization, assembly loading, Domain/image lifetimes, actual entry points and business semantics. MonoBridge owns connection, invocation, scheduling and resource lifecycle. [Explore the architecture →](docs/architecture.en.md)
 
 <a name="quick-start"></a>
 
@@ -63,7 +59,7 @@ cmake --build --preset release --parallel
 ctest --preset release
 ```
 
-`monobridge_counter` uses an in-memory backend and needs no Mono runtime. `monobridge_layered_counter` demonstrates the optional Application layer. These repeatable examples do not establish acceptance on a real Mono runtime.
+`monobridge_counter` uses an in-memory backend to introduce binding, submission and shutdown. `monobridge_layered_counter` demonstrates optional feature orchestration. Game integrations use the same contracts with the Mono backend and actual game members. This in-memory example is separate from tests where a consumer initializes real Mono.
 
 ```cpp
 #include <monobridge/runtime.hpp>
@@ -88,7 +84,14 @@ See [native_counter.cpp](samples/native_counter.cpp) for the complete program an
 
 <a name="integration"></a>
 
-## Choose the integration your host needs
+## Two runtime sources, one bridge API
+
+| Integration scenario | Where Mono comes from | Consumer integration |
+|---|---|---|
+| **In-game extensions: primary scenario** | The game has initialized Mono and loaded assemblies | Supply existing runtime symbols and a target Domain; execute features at verified game entry points |
+| **Standalone tools and tests** | The consumer loads, initializes and owns Mono | Connect after initialization; stop the bridge and release handles before cleaning up the owned runtime |
+
+Both scenarios supply symbols, a target Domain and optional image lookup through `MonoOptions`. MonoBridge does not create a second runtime to replace the game's Mono or initialize/clean up Mono itself. This repository does not distribute Mono. **Runtime ownership and executor selection are independent**: host injection and the default serial executor are scheduling choices.
 
 From source:
 
@@ -99,7 +102,7 @@ target_link_libraries(your_target PRIVATE MonoBridge::Mono)
 
 For an existing execution thread, link `MonoBridge::Mono.Host`, inject `MonoOptions::executor` and call `make_mono_backend_with_executor`. For scheduling with a custom backend, set `MONOBRIDGE_BUILD_MONO=OFF` and link `MonoBridge::Runtime`. Examples/tests default off when used as a subdirectory.
 
-Connect to host-loaded Mono using its actual module, assembly and member names:
+Primary scenario: connect to Mono already loaded by the game. Use the target environment's actual module, Domain, assembly and member names:
 
 ```cpp
 #include <monobridge/mono.hpp>
@@ -128,6 +131,24 @@ target_link_libraries(your_target PRIVATE MonoBridge::Mono)
 ```
 
 Point `CMAKE_PREFIX_PATH` to the complete package. The script supplies Windows x64 static libraries for Debug `/MDd` and Release `/MD`, public headers and configuration; match the compiler and runtime. Package identity/digests detect missing, mixed or unexpectedly modified files, not provenance trust or runtime compatibility. [Package guide →](tools/binary-package/README.en.md)
+
+<a name="architecture"></a>
+
+## Clear boundaries. Replaceable integration.
+
+<img src="docs/assets/brand/monobridge-architecture.svg" alt="Host, MonoBridge Runtime and Mono ownership boundaries" width="100%">
+
+**Lane and Executor have different jobs.** A Lane validates the caller's thread and entry phase; an Executor determines where Mono APIs actually run. Keep host executors pumping through release and avoid circular waits between calling and execution threads.
+
+| CMake target | Purpose |
+|---|---|
+| `MonoBridge::Runtime` | Lifecycle, Scope, Lane, tasks and diagnostics; accepts custom Backend implementations |
+| `MonoBridge::Mono.Host` | Mono backend accepting a host Executor, without linking the default worker implementation |
+| `MonoBridge::Executor.Serial` | Optional single-thread FIFO executor |
+| `MonoBridge::Mono` | Default Mono factory; creates a serial worker when no executor is injected |
+| `MonoBridge::Application` | Optional capability, feature and resource orchestration, depending on Runtime |
+
+For game integration, the game owns Mono initialization, assembly loading and final cleanup. Consumers select existing Domains/assemblies, arrange entry points and release bridge resources before runtime teardown. A standalone tool owns its runtime instead. MonoBridge handles connection, invocation, scheduling and bridge-resource lifetimes. [Explore the architecture →](docs/architecture.en.md)
 
 ## Shutdown is observable
 
@@ -162,7 +183,7 @@ docs/                  Architecture, integration, validation and bilingual guide
 - [Threads, objects and shutdown](docs/host-object-architecture.en.md) · [Validation scope](docs/validation.en.md)
 - [Contributing](CONTRIBUTING.en.md) · [Public source and distribution](docs/publishing.en.md)
 
-Current tests use controlled backends, simulated Mono symbols and local .NET Framework managed entry points. Real Mono forks, GC pressure and consumer-environment integration still need acceptance; these tests do not promise arbitrary Mono/Unity or cross-system compatibility. Validation describes actual commands, results and limits. No unexecuted CI badges are provided.
+Current tests use controlled backends, simulated Mono symbols and local .NET Framework managed entry points. Real Mono forks, GC pressure and consumer-environment integration still need acceptance; these tests do not promise arbitrary Mono/Unity or cross-system compatibility. Validation describes actual commands, results and limits.
 
 <!-- project-boundaries -->
 See [project boundaries](docs/project-boundaries.en.md) for responsibilities, documentation ownership and this commit’s scope. Features follow checked-out public headers and source; uncommitted local refactors are not repository deliverables.

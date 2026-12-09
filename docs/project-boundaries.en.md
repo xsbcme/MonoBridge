@@ -2,13 +2,15 @@
 
 [中文](project-boundaries.md) | **English**
 
-Updated December 9, 2026. MonoBridge is an independent Mono bridge library. This page defines library responsibilities, documentation ownership and the current publication boundary.
+Updated December 9, 2026. MonoBridge is an independent C++ bridge framework for game extensions and companion features on Mono. This page defines library responsibilities, documentation ownership and the current publication boundary.
 
 ## Library responsibilities
 
 The library defines Backend, typed calls, binding/object lifetimes, Runtime/Lane, executor integration, task admission, shutdown and diagnostics. The Mono backend adapts a host-loaded runtime. Optional Application supplies generic feature/resource orchestration only.
 
-Hosts own Mono initialization and lifetime, Domain/assembly sources, business semantics, entry phases, executor progress and application shutdown. UI, windows/devices, authentication, application feature catalogs, cross-library wiring and deployment belong to consumers rather than library dependencies.
+The primary scenario connects to Mono already running in a game. The game owns the runtime; consumers supply target Domain/assembly information and define feature semantics, entry phases, executor progress and extension shutdown. Standalone tools and tests may initialize Mono before connecting the library; runtime initialization and final cleanup remain with its owner. Runtime ownership and executor selection are independent integration decisions.
+
+The library supplies general game-extension capabilities, without built-in game rules, assembly mappings or concrete game features. Consumers implement UI, windows/devices, application feature catalogs, cross-library wiring and deployment. The library does not need to know individual consumer projects.
 
 ## Documentation and source boundaries
 

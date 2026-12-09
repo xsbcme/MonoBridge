@@ -2,7 +2,7 @@
 
 [中文](integration.md) | **English**
 
-MonoBridge 0.1.0 is an independently embeddable C++ framework. C++17 is the minimum language requirement; consumers can select a newer C++ standard. CMake targets publish `cxx_std_17` as a minimum requirement rather than pinning consumers to C++17. Its first validated platform is Windows x64; the public namespace is `monobridge`.
+MonoBridge 0.1.0 is a C++ framework for extending Mono-based games. The primary scenario connects to the game's existing Mono; consumer-initialized Mono is also usable for standalone tools and tests. Both use the same bridge API, while the runtime owner handles initialization and final cleanup. C++17 is the minimum language requirement; consumers can select a newer C++ standard. CMake targets publish `cxx_std_17` as a minimum requirement rather than pinning consumers to C++17. Its first validated platform is Windows x64; the public namespace is `monobridge`.
 
 ## Capabilities and boundaries
 
@@ -135,7 +135,7 @@ auto read = require(runtime.bind<std::int32_t()>(
 
 The default lookup queries AppDomain.GetAssemblies in the target Domain and rejects ambiguous image names. MonoOptions::image_resolver can supply authoritative domain-specific lookup. The host chooses module, loaded assembly/image, namespace, type and method. MonoOptions::domain defaults to the root Domain; custom SymbolSource implementations are supported.
 
-Hosts own initialization, assembly loading, Domain lifetime and final cleanup. Target Domain/images stay alive until stop completion; Mono stays alive until backend destruction. The native module containing library code covers actual host-entry return and handle release. An already attached thread's original Domain remains alive throughout invocation. Missing required exports are named during connection. API prototypes were checked against upstream mono-6.12.0.206 headers; Unity and other forks require real-runtime acceptance.
+In game integration, the game owns Mono initialization, assembly loading and final cleanup; extension consumers use that environment and release bridge resources before runtime teardown. Standalone tools that initialize Mono own those runtime responsibilities themselves. Target Domain/images stay alive until stop completion; Mono stays alive until backend destruction. The native module containing library code covers actual host-entry return and handle release. An already attached thread's original Domain remains alive throughout invocation. Missing required exports are named during connection. API prototypes were checked against upstream mono-6.12.0.206 headers; Unity and other forks require real-runtime acceptance.
 
 ## Tasks and stopping
 
