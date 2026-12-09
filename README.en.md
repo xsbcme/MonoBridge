@@ -8,7 +8,7 @@
   <a href="#capabilities">Capabilities</a> · <a href="#quick-start">Quick start</a> · <a href="#integration">Integration</a> · <a href="#architecture">Architecture</a> · <a href="docs/README.en.md">Documentation</a>
 </p>
 
-MonoBridge is a **C++17 bridge to Mono**, designed to embed in native projects. Typed methods, scopes, execution lanes and object handles connect native calls to an already running Mono environment. Business state and host entry points remain application-owned.
+MonoBridge is a **modular C++ framework for Mono integration**, designed to embed in native projects. Typed methods, scopes, execution lanes and object handles connect native calls to an already running Mono environment. Business state and host entry points remain application-owned. C++17 is the minimum language requirement; consumers can select a newer C++ standard.
 
 > **Repository status:** private development repository, version `0.1.0`. Current validation targets Windows x64 / Visual Studio 2022. A distribution license for owned code has not been selected; repository access does not grant redistribution rights. No Mono runtime is distributed here.
 

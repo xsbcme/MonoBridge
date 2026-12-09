@@ -2,7 +2,7 @@
 
 [中文](integration.md) | **English**
 
-MonoBridge 0.1.0 is an independently embeddable C++17 framework. Its first validated platform is Windows x64; the public namespace is `monobridge`.
+MonoBridge 0.1.0 is an independently embeddable C++ framework. C++17 is the minimum language requirement; consumers can select a newer C++ standard. CMake targets publish `cxx_std_17` as a minimum requirement rather than pinning consumers to C++17. Its first validated platform is Windows x64; the public namespace is `monobridge`.
 
 ## Capabilities and boundaries
 

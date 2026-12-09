@@ -23,7 +23,7 @@ flowchart TD
 
 Application depends on Runtime and supplies FeatureHost, CapabilityRegistry and ResourceLedger. Features receive services through constructors; consumer adapters centralize managed-member declarations and shared-state coordination. Core lifecycle, scheduling and diagnostics use standard C++. Mono adaptation implements Backend; Windows module retention implements the symbol source.
 
-Host, Feature, Service and Adapter denote consumer roles, not built-in business implementations. Runtime/Mono do not select consumer applications or other infrastructure libraries. Combined integration and business adapters belong to consumers. Application is optional. Public headers support independent C++17 clients; Windows headers remain in platform implementation files.
+Host, Feature, Service and Adapter denote consumer roles, not built-in business implementations. Runtime/Mono do not select consumer applications or other infrastructure libraries. Combined integration and business adapters belong to consumers. Application is optional. Public headers support independent clients using C++17 or newer. CMake targets declare a minimum language requirement without pinning the consumer's standard version. Windows headers remain in platform implementation files.
 
 ## 2. Design mechanisms
 

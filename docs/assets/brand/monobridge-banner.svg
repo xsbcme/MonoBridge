@@ -17,7 +17,7 @@
     <text x="72" y="227" fill="#c6d9e9" font-size="25">Typed calls. Explicit lifetimes.</text>
     <text x="73" y="269" fill="#8ca8bf" font-size="17">Your runtime. Your thread. One clear boundary.</text>
     <g transform="translate(72 326)" font-size="12" letter-spacing="1">
-      <rect width="82" height="32" rx="16" fill="#112c3c" stroke="#275367"/><text x="41" y="21" fill="#9be6e8" text-anchor="middle">C++17</text>
+      <rect width="82" height="32" rx="16" fill="#112c3c" stroke="#275367"/><text x="41" y="21" fill="#9be6e8" text-anchor="middle">C++</text>
       <rect x="94" width="150" height="32" rx="16" fill="#17263e" stroke="#314a6a"/><text x="169" y="21" fill="#b6ccff" text-anchor="middle">MONO EMBEDDING</text>
       <rect x="256" width="166" height="32" rx="16" fill="#17263e" stroke="#314a6a"/><text x="339" y="21" fill="#b6ccff" text-anchor="middle">HOST CONTROLLED</text>
     </g>

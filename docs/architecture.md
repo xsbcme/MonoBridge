@@ -29,7 +29,7 @@ Application 库依赖 Runtime，提供 FeatureHost、CapabilityRegistry 和 Reso
 
 图中的 Host、Feature、Service 和 Adapter 表示消费方角色，不是库内预置的业务实现。Runtime 与 Mono 后端不选择消费应用或其他基础设施库；多库组合与业务适配文档由消费方维护。Application 是依赖 Runtime 的可选通用编排组件，不是 Mono 连接的必需依赖。
 
-核心头文件可由独立 C++17 项目消费。Windows 头文件集中在平台源文件内。
+核心头文件可由采用 C++17 或更高标准的独立项目消费；CMake 目标声明最低语言要求，不固定消费方的标准版本。Windows 头文件集中在平台源文件内。
 
 ## 2. 设计模式的使用
 
