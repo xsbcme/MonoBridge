@@ -163,3 +163,6 @@ docs/                  架构、接入、验证与双语说明
 - [贡献指南](CONTRIBUTING.md) · [私有仓库与分发边界](docs/publishing.md)
 
 当前库测试使用受控后端、Mono 符号模拟和本机 .NET Framework 托管入口。真实 Mono 分支、GC 压力及消费环境联测仍需完成；不据此承诺任意 Mono/Unity 分支或跨系统兼容。实际测试命令、结果与限制见验证说明，不提供未运行的 CI 徽章。
+
+<!-- project-boundaries -->
+项目职责、文档归属与本次提交范围见[项目边界](docs/project-boundaries.md)。功能以所检出提交的公开头与源码为准；本机未提交的重构不自动构成仓库交付。

@@ -163,3 +163,6 @@ docs/                  Architecture, integration, validation and bilingual guide
 - [Contributing](CONTRIBUTING.en.md) · [Private repository and distribution](docs/publishing.en.md)
 
 Current tests use controlled backends, simulated Mono symbols and local .NET Framework managed entry points. Real Mono forks, GC pressure and consumer-environment integration still need acceptance; these tests do not promise arbitrary Mono/Unity or cross-system compatibility. Validation describes actual commands, results and limits. No unexecuted CI badges are provided.
+
+<!-- project-boundaries -->
+See [project boundaries](docs/project-boundaries.en.md) for responsibilities, documentation ownership and this commit’s scope. Features follow checked-out public headers and source; uncommitted local refactors are not repository deliverables.

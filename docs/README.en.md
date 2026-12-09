@@ -2,10 +2,11 @@
 
 [中文](README.md) | **English**
 
-For the 0.1.0 development snapshot, updated December 8, 2026. Actual public headers and current build results take precedence.
+For the 0.1.0 development snapshot, updated December 9, 2026. Actual public headers and current build results take precedence.
 
 | Entry | Contents |
 |---|---|
+| [Project boundaries and publication status](project-boundaries.en.md) | Library/consumer responsibilities, documentation ownership and source publication scope |
 | [Project home](../README.en.md) | Capabilities, quick start, architecture illustration and target choices |
 | [Integration](integration.en.md) | Builds, invocation, phases, tasks, features and shutdown ordering |
 | [Architecture and implementation](architecture.en.md) | Ownership, state machines, locks, types and extensions |

@@ -17,3 +17,7 @@ tools/binary-package/Build.ps1 builds configuration-specific static SDKs, verifi
 Maintainers decide licensing, copyright and file scope before external release. Review dependency provenance, links, personal information and credentials. Validate source/installed consumers in clean directories; identify version, source commit, interface changes, actual tests and unverified environments. A future public repository should start independent history from a reviewed file snapshot rather than expose private development history or change this repository's visibility.
 
 Creating this private repository does not publish the project, change commercial rights or promise compatibility with arbitrary real Mono environments.
+
+## December 9, 2026 documentation synchronization
+
+This pass synchronizes documentation and required documentation checks, excluding uncommitted feature implementations, raw logs and handoff material. A separate checkout verifies links and scope against the published source. It does not change visibility, create a Release or select a project license. Future refactors need matching interfaces, migration notes, usage skills and actual tests.

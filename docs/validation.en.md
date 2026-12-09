@@ -49,3 +49,9 @@ Generate static SDKs in new directories and check bilingual entries, share/monob
 - Type/resource contracts of arbitrary third-party Backends.
 
 Simulated symbol sources exercise actual adapter implementation paths without running real Mono. Creating a private repository does not establish a published release, cross-platform guarantee or unexecuted CI status.
+
+## December 9, 2026 documentation publication checks
+
+In a separate checkout, `python -B scripts/verify_docs.py` passed for 22 documents/assets and 84 local links, including language switches and SVG structure checks. An external read-only documentation audit also checked language switches and relative links in 20 Markdown files. Original third-party material was unchanged.
+
+This publication changes documentation only. It did not rerun the native or managed tests above, and does not publish uncommitted lifecycle or Hook extensions. Historical results retain their original execution date and source baseline; later local results do not replace them.
