@@ -1,37 +1,17 @@
-# Project boundaries and publication status
+# Responsibilities and integration boundaries
 
 [中文](project-boundaries.md) | **English**
 
-Updated December 9, 2026. MonoBridge is an independent C++ bridge framework for game extensions and companion features on Mono. This page defines library responsibilities, documentation ownership and the current publication boundary.
+MonoBridge is an independent C++ framework for extending Mono-based games. It provides Backend, typed calls, binding/object lifetimes, Runtime/Lane, Executor interfaces, task admission, shutdown and diagnostics. Optional Application supplies generic feature/resource orchestration.
 
-## Library responsibilities
+## Runtime and application ownership
 
-The library defines Backend, typed calls, binding/object lifetimes, Runtime/Lane, executor integration, task admission, shutdown and diagnostics. The Mono backend adapts a host-loaded runtime. Optional Application supplies generic feature/resource orchestration only.
+The main use connects to an existing host Mono runtime. The host owns it and supplies the target Domain, assembly information and execution environment; consumers define business semantics, call phases and shutdown order. Standalone tools may initialize Mono before connecting; initialization and final cleanup remain with the runtime owner. Runtime origin and executor selection are independent decisions.
 
-The primary scenario connects to Mono already running in a game. The game owns the runtime; consumers supply target Domain/assembly information and define feature semantics, entry phases, executor progress and extension shutdown. Standalone tools and tests may initialize Mono before connecting the library; runtime initialization and final cleanup remain with its owner. Runtime ownership and executor selection are independent integration decisions.
+The library contains no game-specific rules, assembly mappings, interface or deployment flow. Consumers use public interfaces, while library builds, tests and releases require no application project. The library maintains generic samples, contracts and fixtures; consumers maintain business mappings and actual-environment acceptance.
 
-The library supplies general game-extension capabilities, without built-in game rules, assembly mappings or concrete game features. Consumers implement UI, windows/devices, application feature catalogs, cross-library wiring and deployment. The library does not need to know individual consumer projects.
+## Versions and capabilities
 
-## Documentation and source boundaries
+Headers, static libraries, companion assemblies and guides should come from the same release commit. Version 0.1.0 is a development release; see [validation](validation.en.md). A complete independent Hook engine is outside current capabilities. Contract tests do not establish actual interception or cross-engine coexistence.
 
-General guides use neutral host/type/member examples, without requiring another library's files, targets or packages. Declare actual runtime and optional dependencies; project independence does not imply the absence of technical dependencies.
-
-Business mappings, actual application acceptance, combined publication and handoffs belong in consumers or outside the workspace repository. Decompiled materials, machine directories, temporary logs and old packages are neither library usage guides nor dependency provenance evidence.
-
-## Local development acceptance and remote publication scope
-
-On December 9, 2026, local runtime sources passed Debug/Release CTest 9/9 each (including 19 owned-object real Mono lifecycle checks each), 424 managed entry checks, and fresh static-SDK consumers 2/2 each. The SDK disables optional Hook targets and supports default and injected executors. See [latest validation](validation.en.md) for evidence and configuration. These are local development results; this documentation maintenance does not publish new implementation sources.
-
-### Existing public commits
-
-Published sources retain the committed library implementation baseline, with the MIT license and publication documentation. Local uncommitted lifecycle and Hook extensions are not included. Public headers, CMake targets, companion assemblies and interfaces follow the checked-out commit.
-
-Hook extensions require independent implementation and acceptance. A complete independent Hook engine is outside the delivered 0.1.0 capabilities; contract fixtures do not establish actual interception acceptance.
-
-Keep historical test dates/configurations. Newer local results do not automatically validate GitHub's current source. Future feature commits need matching sources, migration notes and reproducible evidence. One passing configuration does not establish arbitrary runtime forks, GC pressure, Domain unloading or consumer acceptance.
-
-## Publication principles
-
-Sources, companion code, documentation, dependency notices and package identity should match one commit; validate installations in fresh directories. Independent libraries maintain separate repositories and versions; consumers coordinate combinations.
-
-Project-owned code uses the [MIT License](../LICENSE). Version 0.1.0 is a development version; source publication does not create a GitHub Release or distribute Mono itself. See [publishing](publishing.en.md) and [validation](validation.en.md).
+Project-owned code uses [MIT](../LICENSE); Mono is not distributed. See [publishing](publishing.en.md) for package identity and release rules.

@@ -9,7 +9,7 @@ find_package(MonoBridge 0.1 CONFIG REQUIRED COMPONENTS Mono)
 target_link_libraries(your_target PRIVATE MonoBridge::Mono)
 ```
 
-Set CMAKE_PREFIX_PATH to the package root. Connect to existing game Mono, or initialize Mono in a standalone consumer first. Its owner retains the runtime; the library does not start/unload Mono or select business assemblies. [Validation](../../docs/validation.en.md) separates the later local SDK from this public source baseline; their package identities are not interchangeable.
+Set CMAKE_PREFIX_PATH to the package root. Connect to existing game Mono, or initialize Mono in a standalone consumer first. Its owner retains the runtime; the library does not start/unload Mono or select business assemblies. See [validation](../../docs/validation.en.md) for the version matrix; use headers, libraries and configuration with matching package identity.
 
 | Target | Purpose |
 |---|---|

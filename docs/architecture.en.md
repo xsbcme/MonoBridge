@@ -148,7 +148,7 @@ Recording is bounded/best-effort. Host-requested snapshots copy owned data for a
 
 Runtime contracts cover connection rollback, synchronous/queued values, wrong Runtime/thread, parent closure, reentry, capacity, deadlines, backend exceptions/types, live entries, running cancellation, concurrent bind/close/stop, diagnostics, handle lifetime, move behavior, safe moved-from task queries and cross-thread activity/submission shutdown.
 
-Controlled Mono tests cover exports/root Domain, signatures/generics, supported scalars, UTF-8/UTF-16, roots, managed/formatting exceptions, original-Domain restoration, void returns and Windows module references. Debug/Release validation runs on Windows x64 / MSVC 19.44. Later local sources passed owned-object real Mono lifecycle tests, recorded separately from the current public implementation in [validation](validation.en.md). Other forks, multi-Domain behavior and sustained GC pressure need broader coverage.
+Controlled Mono tests cover exports/root Domain, signatures/generics, supported scalars, UTF-8/UTF-16, roots, managed/formatting exceptions, original-Domain restoration, void returns and Windows module references. Debug/Release validation runs on Windows x64 / MSVC 19.44. See [validation](validation.en.md) for the released version baseline. Other forks, multi-Domain behavior and sustained GC pressure need broader coverage.
 
 ## 12. Features and resources
 
@@ -160,7 +160,7 @@ ResourceLedger retains compensation beyond feature lifetime. After ResourceScope
 
 ## 13. Extension order
 
-1. Prepare the locally validated real Mono fixture and matching implementation for source publication, then add recurring verification for sustained GC pressure, same-name images across Domains and more forks.
+1. Validate extensions with owned real-Mono fixtures, including sustained GC pressure, same-name images across Domains and runtime forks.
 2. Extend real-runtime coverage for existing instance/field/strong/weak APIs, validating identity, roots, release thread and draining per backend.
 3. Add arrays, value types, generics and reference parameters with separate type/layout acceptance.
 4. Treat hooks as optional, with installation, original-call publication, activation, drain and retryable restoration state.

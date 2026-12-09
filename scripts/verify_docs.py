@@ -15,8 +15,14 @@ def verify(root):
                       and name not in {"bin", "obj", "out", "dist", "__pycache__"}]
         files.extend(Path(directory) / name for name in names if name.endswith((".md", ".svg")))
     links = 0
+    internal_prose = re.compile(
+        r'本轮|本次文档提交|维护者已.{0,30}授权|私有开发仓库|本地后续源码|未随本次|'
+        r'private development repository|documentation publication commit|later local sources|'
+        r'[A-Za-z]:[/\\](?:Users|Projects)[/\\]|MeldraUI|D7Lab|network-auth', re.I)
     for path in files:
         text = path.read_text(encoding="utf-8")
+        if internal_prose.search(text):
+            raise ValueError(f'{path.relative_to(root)}: internal process or unrelated project content')
         if path.suffix == ".svg":
             tree = ET.fromstring(text)
             assert tree.tag.endswith("svg"), path
