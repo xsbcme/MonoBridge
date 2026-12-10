@@ -21,6 +21,8 @@ def verify(root):
         r'[A-Za-z]:[/\\](?:Users|Projects)[/\\]|MeldraUI|D7Lab|network-auth', re.I)
     for path in files:
         text = path.read_text(encoding="utf-8")
+        if any(ord(char) < 32 and char not in '\t\r\n' for char in text):
+            raise ValueError(f'{path.relative_to(root)}: unexpected control character')
         if internal_prose.search(text):
             raise ValueError(f'{path.relative_to(root)}: internal process or unrelated project content')
         if path.suffix == ".svg":

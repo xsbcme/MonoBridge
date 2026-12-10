@@ -53,6 +53,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'SDK packaging failed' }
     if ((Get-FileHash -LiteralPath (Join-Path $package 'LICENSE')).Hash -cne
         (Get-FileHash -LiteralPath (Join-Path $source 'LICENSE')).Hash) { throw 'SDK license mismatch' }
+    Invoke-Checked 'python' @('-B', (Join-Path $source 'scripts/verify_docs.py'), $package)
 
     $artifacts = Join-Path $work 'artifacts'
     New-Item -ItemType Directory -Path $artifacts | Out-Null

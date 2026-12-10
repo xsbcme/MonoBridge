@@ -29,6 +29,10 @@ compile_commands.json
 *.zip
 *.7z
 
+# Local embedded Mono fixtures; official redistribution is handled separately.
+/tests/runtime-local/
+/tests/runtime-official/
+
 # Machine-local files, backups and credentials.
 .vs/
 .idea/
