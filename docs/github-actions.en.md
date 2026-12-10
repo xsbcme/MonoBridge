@@ -26,20 +26,20 @@ The ZIP also contains `release-info.json`. Extract it and add the complete direc
 
 ## Publishing a version
 
-Merge and validate sources and documents first. The tag must match `project(MonoBridge VERSION ...)` in the root `CMakeLists.txt`. For project version `0.1.1`:
+Merge and validate sources and documents first. The tag must match `project(MonoBridge VERSION ...)` in the root `CMakeLists.txt`. For project version `0.1.3`:
 
 ```powershell
-git tag v0.1.1
-git push origin v0.1.1
+git tag v0.1.3
+git push origin v0.1.3
 ```
 
-Prerelease tags such as `v0.1.1-rc.1` are also accepted. Version mismatches fail immediately. Versions starting with `0.` and tags with prerelease suffixes are marked as prereleases and are not set as Latest.
+Prerelease tags such as `v0.1.3-rc.1` are also accepted. Version mismatches fail immediately. Versions starting with `0.` and tags with prerelease suffixes are marked as prereleases and are not set as Latest.
 
 Uploads go to a draft, which is published only after all assets upload successfully. An existing published Release is never overwritten; existing asset names are not overwritten either. After an interrupted upload, inspect the draft and Actions logs, remove assets from that failed attempt, and rerun the failed job. Corrections to published assets require a new version and tag.
 
 ## Validation scope and local reproduction
 
-On December 9, 2026, the full pipeline passed locally against the public source baseline with the new CI scripts: Debug/Release native CTest `7/7` each, managed entry `managed_bridge=424 failures=0`, and extracted-ZIP consumers `2/2` each. Eight tag/output-directory guard checks also passed. Cloud results are recorded by Actions for each commit.
+On December 10, 2026, the `0.1.3` candidate working tree passed locally: native Debug/Release CTest `16/16` each with the official Mono fixture; the release script (without loading Mono) passed contract tests `8/8` each, managed entry `managed_bridge=424 failures=0`, and extracted-ZIP consumers `2/2` each. These are local candidate results. Check the Actions run for the final commit and cloud results.
 
 The workflow runs native CTest in Debug/Release and managed tests under .NET Framework, then calls the existing SDK builder. It extracts the generated ZIP and builds separate [CI consumers](../tests/ci-consumer/CMakeLists.txt) against that installation, checking the host-only and default Mono factories in both configurations. Consumer headers and libraries are resolved only through the installed package. The host target's link interface is also checked for accidental default-worker dependencies.
 
@@ -49,7 +49,7 @@ Run the same pipeline locally with a fresh output directory outside the source t
 
 ```powershell
 ./scripts/ci/BuildRelease.ps1 -WorkDirectory C:/temp/monobridge-ci
-# Add -Tag v0.1.1 to check tag syntax and version matching; the local script never uploads.
+# Add -Tag v0.1.3 to check tag syntax and version matching; the local script never uploads.
 ```
 
 Workflow configuration and local results do not prove a successful cloud run. Check the Actions status for the relevant commit and its Release assets. Adding the workflow does not republish existing tags or create version tags automatically.

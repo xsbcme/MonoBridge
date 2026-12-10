@@ -12,7 +12,7 @@ MonoBridge is a **C++ bridge framework for Mono game extensions and companion fe
 
 The primary integration scenario connects to **Mono already running inside a game**. A consumer-initialized Mono runtime can also support standalone tools and tests. Consumers define game rules, version mappings, interfaces and deployment; the library supplies reusable bridge APIs. C++17 is the minimum language requirement; consumers can select a newer C++ standard.
 
-> **Project status** — Development release `0.1.1`, under [MIT](LICENSE). Builds, managed entry points and installed SDK consumers are verified on Windows x64 / Visual Studio 2022. See [validation](docs/validation.en.md).
+> **Project status** — Development source under [MIT](LICENSE). Source configurations have passed actual Mono separate-process lifecycle and installed-SDK consumer tests. See [validation](docs/validation.en.md) for configurations and limits.
 
 <a name="capabilities"></a>
 
@@ -184,8 +184,7 @@ docs/                  Architecture, integration, validation and bilingual guide
 - [Contributing](CONTRIBUTING.en.md) · [Public source and distribution](docs/publishing.en.md)
 - [GitHub builds and Releases](docs/github-actions.en.md): ordinary commits run checks; validated version tags publish Windows x64 static SDKs.
 
-
-The released version passed Debug/Release CTest **7/7** each, installed-SDK consumers **2/2** each, and **23 groups / 424 checks** at the managed entry. See [validation](docs/validation.en.md) for environments and reproduction.
+December 9, 2026 local runtime configuration: Debug/Release CTest **9/9 each**, including an owned-object real Mono lifecycle fixture with **19 checks each**; independent installed-SDK consumers **2/2 each**. The .NET Framework managed entry passed **23 groups, 424 checks, zero failures**. These tests were executed. Game hosts, sustained GC pressure, other Mono forks and dynamic Domain unloading still need separate acceptance. See [validation](docs/validation.en.md) for configurations, commands and source baselines.
 
 <!-- project-boundaries -->
 See [project boundaries](docs/project-boundaries.en.md) for responsibilities, host ownership and capability limits. Use matching versions of public headers, static libraries and companion assemblies.

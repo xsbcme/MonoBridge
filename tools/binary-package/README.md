@@ -4,12 +4,14 @@
 
 Windows x64、MSVC 2022 的 Mono 接入库，最低要求 C++17，可使用更高标准。包包含 Debug/Release 静态库、头文件、CMake 配置及库自身的接入文档。动态 MSVC 运行库分别为 /MDd、/MD；与消费方统一编译器、架构和构建配置。
 
+仅需普通运行时调用、对象访问与执行器时，可运行 `Build.ps1 -Output C:/libs/monobridge-runtime -RuntimeOnly`。该配置关闭可选 Hook 目标及其兼容适配器，使用独立构建目录；仍同时提供 Debug/Release、默认 Mono 工厂和宿主执行器入口。输出目录必须尚不存在，消费方应锁定新包身份后重新配置和测试。
+
 ```cmake
 find_package(MonoBridge 0.1 CONFIG REQUIRED COMPONENTS Mono)
 target_link_libraries(your_target PRIVATE MonoBridge::Mono)
 ```
 
-通过 CMAKE_PREFIX_PATH 指向包根目录。连接游戏已有的 Mono，或由独立消费方先初始化 Mono；运行时所有者保证其存活。库不会替宿主启动、卸载或选择业务程序集。版本验证见[验证指南](../../docs/validation.md)；请使用相同包身份的头、库与配置。
+通过 CMAKE_PREFIX_PATH 指向包根目录。连接游戏已有的 Mono，或先由独立消费方初始化 Mono；运行时所有者保证其存活。库不会替宿主启动、卸载或选择业务程序集。
 
 | 目标 | 用途 |
 |---|---|
@@ -26,3 +28,5 @@ target_link_libraries(your_target PRIVATE MonoBridge::Mono)
 CMake 会验证包内头文件、库和配置的哈希；设置 MonoBridge_EXPECTED_PACKAGE_ID 可锁定已验证包。整体替换后重新配置并验证，不能混用不同包的文件。完整性检查不替代来源信任或运行时兼容性验证。
 
 项目自有代码采用 [MIT License](../../LICENSE)，分发 SDK 时保留 LICENSE。本包不包含 Mono 运行库，实际运行库沿用自身许可。
+
+2026-12-09 本地运行时 SDK 已完成 Debug/Release 各 5 个静态库的构建安装，37 项清单核验，以及安装后独立消费者各 2/2。相应运行时 CTest 各 9/9，包含真实 Mono 自有生命周期各 19 条检查。源码基线、命令和未覆盖范围见[验证记录](../../docs/validation.md)；本地产物验收不表示已创建 GitHub Release。

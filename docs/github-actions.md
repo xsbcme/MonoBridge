@@ -26,20 +26,20 @@ ZIP 内同样保留 `release-info.json`。解压后，将完整目录加入 `CMA
 
 ## 发布版本
 
-先合并并验证源码和文档，再确保根 `CMakeLists.txt` 的 `project(MonoBridge VERSION ...)` 与标签一致。例如项目版本为 `0.1.1` 时：
+先合并并验证源码和文档，再确保根 `CMakeLists.txt` 的 `project(MonoBridge VERSION ...)` 与标签一致。例如项目版本为 `0.1.3` 时：
 
 ```powershell
-git tag v0.1.1
-git push origin v0.1.1
+git tag v0.1.3
+git push origin v0.1.3
 ```
 
-也接受 `v0.1.1-rc.1` 等预发布标签。版本不匹配会立即失败。`0.x` 和带预发布后缀的版本标记为 prerelease，不设置为 Latest。
+也接受 `v0.1.3-rc.1` 等预发布标签。版本不匹配会立即失败。`0.x` 和带预发布后缀的版本标记为 prerelease，不设置为 Latest。
 
 上传先进入草稿，全部附件成功后才公开。已公开的同名 Release 不覆盖；同名附件也不覆盖。如果上传中断，先检查草稿和 Actions 日志，清理草稿中的本次失败附件后再重跑失败任务。已公开的产物需要修复时，发布新版本和新标签。
 
 ## 验证边界与本地复现
 
-2026-12-09 已在公开源码基线与新增 CI 脚本上完成本地完整流程：Debug/Release 原生 CTest 各 `7/7`，托管入口 `managed_bridge=424 failures=0`，ZIP 解压后消费者各 `2/2`。另通过 8 项标签/输出目录保护检查。云端结果以每个提交的 Actions 记录为准。
+2026-12-10 的 `0.1.3` 候选工作树已完成本地流程：官方 Mono 夹具下 Debug/Release 原生 CTest 各 `16/16`；发布脚本（不加载 Mono）契约测试各 `8/8`，托管入口 `managed_bridge=424 failures=0`，ZIP 解压后消费者各 `2/2`。上述为本地候选测试结果；最终提交的云端结果以对应提交的 Actions 记录为准。
 
 工作流先对源码执行 Debug/Release 原生 CTest 和 .NET Framework 托管测试，再调用现有 SDK 打包工具。随后解压生成的 ZIP，使用独立的 [CI 消费者](../tests/ci-consumer/CMakeLists.txt) 验证 `Mono.Host` 和默认 `Mono` 工厂的链接与运行，消费者只通过安装包查找头文件和库。宿主专用目标同时检查默认工作线程依赖未混入其链接接口。
 
@@ -49,7 +49,7 @@ git push origin v0.1.1
 
 ```powershell
 ./scripts/ci/BuildRelease.ps1 -WorkDirectory C:/temp/monobridge-ci
-# 也可用 -Tag v0.1.1 验证标签格式和版本一致性；本地脚本不会上传。
+# 也可用 -Tag v0.1.3 验证标签格式和版本一致性；本地脚本不会上传。
 ```
 
 脚本、工作流与本地结果不代表云端已运行成功。以对应提交的 Actions 状态和 Release 附件为准；仅添加工作流不会补发已有标签，也不会自动创建版本标签。

@@ -12,7 +12,7 @@ MonoBridge 是**面向 Mono 游戏扩展与辅助功能开发的 C++ 桥接框�
 
 主要接入场景是**游戏已经运行的 Mono 环境**；也可连接消费方自行初始化的 Mono，用于独立工具与测试。游戏规则、版本映射、功能界面和部署方式由使用方决定，库提供可复用的桥接接口。语言最低要求为 C++17，消费方可以选择更高的 C++ 标准。
 
-> **项目状态**：`0.1.1` 开发版，采用 [MIT License](LICENSE)。Windows x64 / Visual Studio 2022 的构建、托管入口及安装 SDK 已验证，实际范围见[验证指南](docs/validation.md)。
+> **项目状态**：开发版，采用 [MIT License](LICENSE)。本源码配置已验证真实 Mono 独立进程生命周期与安装 SDK 消费；实际配置和边界见[验证指南](docs/validation.md)。
 
 <a name="capabilities"></a>
 
@@ -184,8 +184,7 @@ docs/                  架构、接入、验证与双语说明
 - [贡献指南](CONTRIBUTING.md) · [源码开放与分发](docs/publishing.md)
 - [GitHub 自动构建与 Releases](docs/github-actions.md)：普通提交自动测试；版本标签通过验证后发布 Windows x64 静态 SDK。
 
-
-已发布版本的 Debug/Release CTest 各 **7/7**，安装 SDK 消费者各 **2/2**；托管入口 **23 组、424 条检查**通过。运行环境与复现命令见[验证指南](docs/validation.md)。
+2026-12-09 运行时测试配置：Debug/Release CTest 各 **9/9**，包含真实 Mono 自有对象生命周期夹具，各 **19 条检查**；静态 SDK 安装后独立消费者各 **2/2**。.NET Framework 托管入口为 **23 组、424 条检查、0 失败**。这些测试已实际执行；游戏宿主、长时间 GC 压力、其他 Mono 分支和动态 Domain 卸载仍需单独验收。具体配置、命令及源码基线见[验证记录](docs/validation.md)。
 
 <!-- project-boundaries -->
 项目职责、宿主所有权和能力边界见[项目边界](docs/project-boundaries.md)。请配套使用同一版本的公开头、静态库与伴随程序集。

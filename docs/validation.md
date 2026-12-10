@@ -1,42 +1,52 @@
-# 验证范围与复现
+# 源码配置验证与复现
 
 **中文** | [English](validation.en.md)
 
-本页描述 0.1.0 已发布实现的验证基线。结果来自 Windows x64 / Visual Studio 2022；对应版本的云端执行记录见 GitHub Actions。测试数量随构建选项变化，CTest 条目与托管断言分别统计。
+以下为包含运行时生命周期与托管核心夹具的源码配置验证，记录日期为 2026-12-09，环境为 Windows x64 / Visual Studio 2022。发布包须对照其源码、构建选项和包身份验证，不能仅按版本号套用另一配置的测试结果。
 
-0.1.1 为文档维护版，运行时代码沿用 0.1.0。下表保留该实现基线的结果；新版本的构建和包验证以对应 Actions 运行记录为准。
+## 配置矩阵
 
-## 已验证范围
-
-2026-12-09 的已发布实现及安装包验证：
-
-| 范围 | 结果 |
+| 配置 | Debug / Release 已记录结果 |
 |---|---|
-| Debug / Release 原生构建与 CTest | 均成功，各 7/7 |
-| .NET Framework 托管入口 | 23 组，`managed_bridge=424 failures=0` |
-| 独立已安装 SDK 消费者 | Debug / Release 各 2/2 |
-| SDK 许可 | 包根与 `share/monobridge/LICENSE` 保留 MIT 原文 |
+| 运行时，关闭 Hooks、Native Hooks 与兼容适配器，启用真实 Mono 生命周期夹具 | CTest 各 9/9，包含真实 Mono 各 19 条检查 |
+| 托管核心配置，关闭 Native Hooks 与兼容适配器，启用匹配的 Mono | CTest 各 14/14；.NET Framework 与真实 Mono 核心契约各 16 组、52 条检查 |
+| 生命周期契约默认配置 | CTest 各 13/13 |
+| 关闭 Hooks 与 Native Hooks 的契约配置 | CTest 各 8/8 |
+| 运行时 SDK 安装后消费者 | 两配置各 2/2，仅通过安装包消费 Mono.Host 与无 Hooks 的 Full |
+| .NET Framework 托管桥接入口 | 23 组，`managed_bridge=424 failures=0` |
 
-原生测试覆盖 Runtime、Application、对象生命周期、Mono 适配、桥接协议、宿主目标独立链接和分层样例。SDK 消费者验证只链接 Mono.Host 的入口及默认串行执行器。
+Runtime 生命周期回归覆盖 23 组，假资源 Provider 生命周期 11 组，HookSession 契约 12 组。核心夹具使用假 Provider，直接方法调用保持原行为；通过核心夹具不表示已经实现独立拦截引擎。
 
-## 复现
+真实 Mono 夹具在独立进程运行自有 `OwnedLifecycleFixture.dll`，验证对象返回、引用存活、失效、释放和停止。Mono 与匹配框架程序集由测试环境提供，不随库分发。
+
+## 复现运行时矩阵
+
+官方 Windows x64 Mono 6.12.0.206 安装包来自 [Mono 稳定版下载页](https://www.mono-project.com/download/stable/)（文件 `mono-6.12.0.206-x64-0.msi`）。本地验证所用 MSI 的 SHA-256 为 `4125f57d97cfa88257915edc969e913de198cd8e22396a29849037479a0ac368`；下载后先执行 `Get-FileHash -Algorithm SHA256 .\mono-6.12.0.206-x64-0.msi` 核对。安装该 MSI 后，从**同一次安装**的 `EmbedRuntime/mono-2.0-sgen.dll`、`etc/mono` 与 `lib/mono/4.5` 设置 `$monoDll`、`$monoConfig` 和 `$monoAssemblies`。选择标准 `lib/mono/4.5`，不要使用 Portable Profile 的 `mscorlib.dll`。源码树内的 `tests/runtime-official/` 是本机提取夹具目录，已被 Git 忽略；不作为 SDK 或仓库附件分发。
+
+将这三个变量设置为对应运行库文件、配置目录与框架程序集目录，然后从仓库根运行：
 
 ```powershell
-cmake --preset vs2022-x64
-cmake --build --preset debug --parallel
-ctest --preset debug
-cmake --build --preset release --parallel
-ctest --preset release
-.\scriptsuild_managed_tests.cmd
-python -B scripts/verify_docs.py
+cmake -S . -B build/runtime-validation -G "Visual Studio 17 2022" -A x64 `
+  -DMONOBRIDGE_BUILD_TESTS=ON -DMONOBRIDGE_BUILD_EXAMPLES=ON `
+  -DMONOBRIDGE_WARNINGS_AS_ERRORS=ON -DMONOBRIDGE_BUILD_HOOKS=OFF `
+  -DMONOBRIDGE_BUILD_NATIVE_HOOKS=OFF -DMONOBRIDGE_BUILD_RUNTIMEDETOUR_COMPAT=OFF `
+  "-DMONOBRIDGE_MONO_RUNTIME_DLL=$monoDll" `
+  "-DMONOBRIDGE_MONO_CONFIG_DIR=$monoConfig" `
+  "-DMONOBRIDGE_MONO_ASSEMBLY_PATH=$monoAssemblies"
+cmake --build build/runtime-validation --config Debug --parallel
+ctest --test-dir build/runtime-validation -C Debug --output-on-failure
+cmake --build build/runtime-validation --config Release --parallel
+ctest --test-dir build/runtime-validation -C Release --output-on-failure
+.\scripts\build_managed_tests.cmd
+.\tools\binary-package\Build.ps1 -RuntimeOnly -Output C:/libs/monobridge-runtime
 ```
 
-托管脚本查找 Windows .NET Framework 4 的 C# 编译器，也可构建 `monobridge_managed_tests` 目标。这组托管入口测试不等于在 Mono 运行时执行。
+SDK 输出目录须尚不存在。安装后消费者位于 `tests/consumers/no_hooks`，通过 `CMAKE_PREFIX_PATH` 指向新 SDK，并分别执行 Debug 与 Release。SDK 包含 5 个静态库，分别使用 `/MDd` 与 `/MD`；相关 37 项头、库和配置清单已验证。
 
-静态 SDK 在新目录生成，解压后仅通过 `find_package` 构建独立消费者，核对配置、头、库、伴随资料和包身份；参见[打包说明](../tools/binary-package/README.md)。文件摘要用于发现混装与意外修改，不证明运行库兼容性。
+生命周期矩阵与断言见[生命周期契约](lifecycle-regressions.md)，托管核心构建见[托管适配器边界](managed-hook-boundaries.md)。默认直接编译脚本不依赖 NuGet；使用 .NET Framework 4.5.2 项目构建时须安装对应引用程序集。仅使用缓存编译过的可选兼容引擎不计入实际拦截验收。
 
-## 实际 Mono 与宿主验收
+## 验收边界
 
-0.1.0 的上述可复现矩阵使用受控符号源与 .NET Framework 托管入口。真实 Mono 运行库、游戏宿主、长期 GC 压力、多域与 Domain 卸载不属于该版本的已验证范围。实际接入前需针对目标运行库、程序集、线程驱动与关闭顺序单独验证。
+尚未认证实际游戏宿主、长期 GC 压力、多域、动态卸载、任意原生回调排空和跨引擎同目标共存。资源所有权与清理协议通过测试，不表示任意跳板或模块已可卸载。完整独立 Hook 引擎尚未交付。
 
-开发版本的额外试验结果应随对应源码和可复现夹具发布后再计入版本验证矩阵。库不分发 Mono 运行库，不承诺任意 Unity/Mono 分支、Linux/macOS 或第三方 Backend 的兼容性。完整独立 Hook 引擎不属于当前交付能力。
+检查文档运行 `python -B scripts/verify_docs.py`；构建日志和临时结果保留在输出目录，不随源码提交。

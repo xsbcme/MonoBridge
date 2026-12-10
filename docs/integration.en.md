@@ -2,7 +2,7 @@
 
 [中文](integration.md) | **English**
 
-MonoBridge 0.1.1 is a C++ framework for extending Mono-based games. The primary scenario connects to the game's existing Mono; consumer-initialized Mono is also usable for standalone tools and tests. Both use the same bridge API, while the runtime owner handles initialization and final cleanup. C++17 is the minimum language requirement; consumers can select a newer C++ standard. CMake targets publish `cxx_std_17` as a minimum requirement rather than pinning consumers to C++17. Its first validated platform is Windows x64; the public namespace is `monobridge`.
+MonoBridge 0.1.3 is a C++ framework for extending Mono-based games. The primary scenario connects to the game's existing Mono; consumer-initialized Mono is also usable for standalone tools and tests. Both use the same bridge API, while the runtime owner handles initialization and final cleanup. C++17 is the minimum language requirement; consumers can select a newer C++ standard. CMake targets publish `cxx_std_17` as a minimum requirement rather than pinning consumers to C++17. Its first validated platform is Windows x64; the public namespace is `monobridge`.
 
 ## Capabilities and boundaries
 
@@ -29,7 +29,7 @@ ctest --preset release
 .\build\vs2022-x64\Release\monobridge_counter.exe
 ```
 
-Framework targets enable /W4. MONOBRIDGE_WARNINGS_AS_ERRORS enables /WX and is on in the development preset. monobridge_counter uses an in-memory backend. monobridge_mono_tests exercises the actual adapter with controlled symbols, including argument layout, signature matching, GCHandle release and encoding. Native tests cover Runtime, objects, Mono adaptation, protocol, host-only linkage, features/resources and the layered example. Managed tests have a separate build target. See [validation](validation.en.md) for the version baseline and reproduction. Consumers still accept actual runtime versions and business effects.
+Framework targets enable /W4. MONOBRIDGE_WARNINGS_AS_ERRORS enables /WX and is on in the development preset. monobridge_counter uses an in-memory backend. monobridge_mono_tests exercises the actual adapter with controlled symbols, including argument layout, signature matching, GCHandle release and encoding. Native tests cover Runtime, objects, Mono adaptation, protocol, host-only linkage, features/resources and the layered example. Managed tests have a separate build target. Matching Mono paths additionally enable `monobridge.mono_lifecycle_smoke`, which passed real Mono object/release tests in an owned separate process in both configurations. Independent installed-SDK consumers also passed. See [validation](validation.en.md) for configuration and commands; consumers still accept game-host entry points and business effects.
 
 ### Add sources
 
