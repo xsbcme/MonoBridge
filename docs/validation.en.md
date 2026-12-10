@@ -37,7 +37,7 @@ ctest --test-dir build/runtime-validation -C Release --output-on-failure
 .\tools\binary-package\Build.ps1 -RuntimeOnly -Output C:/libs/monobridge-runtime
 ```
 
-The CMake command above reproduces the full-source tests; `Build.ps1 -RuntimeOnly` builds a separate no-Hooks SDK. Use a new SDK output directory. Installed consumers are in `tests/consumers/no_hooks`; point `CMAKE_PREFIX_PATH` at the new SDK and build/test Debug and Release. See [GitHub builds](github-actions.en.md) for the complete ZIP packaging and independent consumer validation pipeline.
+The CMake command above reproduces the full-source tests; `Build.ps1 -RuntimeOnly` builds a separate no-Hooks SDK. Use a new SDK output directory. Installed consumers are in `tests/consumers/no_hooks`; point `CMAKE_PREFIX_PATH` at the new SDK and build/test Debug and Release. See [GitHub builds](https://github.com/xsbcme/MonoBridge/blob/main/docs/github-actions.en.md) for the complete ZIP packaging and independent consumer validation pipeline.
 
 See [lifecycle contracts](lifecycle-regressions.en.md) for matrix/assertions and [managed adapter boundaries](managed-hook-boundaries.en.md) for core builds. The default direct compiler script requires no NuGet. Building the .NET Framework 4.5.2 project requires its reference assemblies. Compilation of an optional compatibility engine from cached dependencies does not count as actual interception acceptance.
 

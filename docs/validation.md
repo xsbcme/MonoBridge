@@ -37,7 +37,7 @@ ctest --test-dir build/runtime-validation -C Release --output-on-failure
 .\tools\binary-package\Build.ps1 -RuntimeOnly -Output C:/libs/monobridge-runtime
 ```
 
-上面的 CMake 命令复现完整源码测试；`Build.ps1 -RuntimeOnly` 单独构建无 Hooks SDK。SDK 输出目录须尚不存在。安装后消费者位于 `tests/consumers/no_hooks`，通过 `CMAKE_PREFIX_PATH` 指向新 SDK，并分别执行 Debug 与 Release。完整的 ZIP 打包及独立消费者验证流程见[自动构建说明](github-actions.md)。
+上面的 CMake 命令复现完整源码测试；`Build.ps1 -RuntimeOnly` 单独构建无 Hooks SDK。SDK 输出目录须尚不存在。安装后消费者位于 `tests/consumers/no_hooks`，通过 `CMAKE_PREFIX_PATH` 指向新 SDK，并分别执行 Debug 与 Release。完整的 ZIP 打包及独立消费者验证流程见[自动构建说明](https://github.com/xsbcme/MonoBridge/blob/main/docs/github-actions.md)。
 
 生命周期矩阵与断言见[生命周期契约](lifecycle-regressions.md)，托管核心构建见[托管适配器边界](managed-hook-boundaries.md)。默认直接编译脚本不依赖 NuGet；使用 .NET Framework 4.5.2 项目构建时须安装对应引用程序集。仅使用缓存编译过的可选兼容引擎不计入实际拦截验收。
 
