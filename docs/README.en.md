@@ -21,4 +21,4 @@ For the 0.1.3 development snapshot, updated December 10, 2026. Actual public hea
 | [Contributing](../CONTRIBUTING.en.md) | Maintaining interfaces, documentation and tests |
 | [Repository and distribution](publishing.en.md) | MIT license, source scope and SDK distribution |
 
-Run the in-memory example first, then choose the default Mono factory or an injected executor for the actual host. Local real Mono separate-process lifecycle tests and independent installed-SDK checks passed; see [latest validation](validation.en.md). Other forks, sustained GC pressure and game-host unloading require separate acceptance. Library documents define generic integration; business adapters and combined acceptance records belong in the consumer project.
+Run the in-memory example first, then choose the default Mono factory or an injected executor for the host. Official Mono separate-process tests and independent installed-SDK checks passed, and the library has been integrated and run in an actual consumer host. See [validation](validation.en.md) for reproducible library tests; business adapters and host-side test records remain with the consumer project.

@@ -75,7 +75,7 @@ Replace paths with matching runtime, configuration and framework directories. Th
 ## Remaining boundaries
 
 - Field-access leases do not prove arbitrary native replacement/trampoline execution has drained.
-- Native trampoline reclamation and destructor failure handling have not been comprehensively redesigned. Runtime/Session/ticket ownership retains cleanup; direct provider users must resolve failures before destruction.
+- NativeMethodHook retirement now gates reclamation on outstanding thread-resume responsibility and tests reclamation after recovery; this does not prove every host thread has left arbitrary replacement or trampoline code. Runtime/Session/ticket ownership retains cleanup; direct provider users must resolve incomplete cleanup before destruction.
 - Arbitrary same-target third-party installation, removal and unloading orders are not certified.
 - Managed core is isolated from RuntimeDetour; the original provider lives in an optional adapter assembly. A complete independent engine remains unimplemented. See [managed Hook boundaries](managed-hook-boundaries.en.md) for explicit configuration and migration.
 - Raw diagnostic sink registration requires producer shutdown and in-flight write drain before unregistration/destruction; assigning null is not a destruction barrier.

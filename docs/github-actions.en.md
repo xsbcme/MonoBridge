@@ -39,11 +39,11 @@ Uploads go to a draft, which is published only after all assets upload successfu
 
 ## Validation scope and local reproduction
 
-On December 10, 2026, the `0.1.3` candidate working tree passed locally: native Debug/Release CTest `16/16` each with the official Mono fixture; the release script (without loading Mono) passed contract tests `8/8` each, managed entry `managed_bridge=424 failures=0`, and extracted-ZIP consumers `2/2` each. These are local candidate results. Check the Actions run for the final commit and cloud results.
+**The local release pipeline passed:** Debug/Release no-Hooks SDK contract tests `8/8` each, managed bridge `424` checks with zero failures, packaged-document checks 14 assets / 40 links with zero failures, and independent extracted-ZIP consumers `2/2` each. The separate full-source configuration with official Mono 6.12.0.206 passed CTest `16/16` each in Debug/Release. See [validation](validation.en.md) for configurations and commands; check the commit's Actions run for results on GitHub-hosted runners.
 
 The workflow runs native CTest in Debug/Release and managed tests under .NET Framework, then calls the existing SDK builder. It extracts the generated ZIP and builds separate [CI consumers](../tests/ci-consumer/CMakeLists.txt) against that installation, checking the host-only and default Mono factories in both configurations. Consumer headers and libraries are resolved only through the installed package. The host target's link interface is also checked for accidental default-worker dependencies.
 
-These checks cover controlled contracts, packaging and consumer linking. They do not load or redistribute Mono, include optional Hook engines, or establish compatibility with actual game hosts or other Mono forks. See [validation scope](validation.en.md).
+The release pipeline checks controlled contracts, packaging and consumer linking without loading or distributing Mono. Official Mono tests and integration in an actual consumer host are recorded separately in [validation](validation.en.md); the workflow result applies to its own configuration, not to every Mono version.
 
 Run the same pipeline locally with a fresh output directory outside the source tree:
 

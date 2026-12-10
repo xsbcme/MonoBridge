@@ -75,7 +75,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/validate_lifecycle.p
 ## 仍需独立验收
 
 - 字段访问活动租约只证明这些访问已退出，不能证明任意 native replacement 或 trampoline 已无执行者。
-- 原生引擎的跳板回收与析构失败处理尚未整体重设计。Runtime/Session/票据路径保留清理所有者；直接 Provider 使用者必须显式处理失败后再析构。
+- NativeMethodHook 的退休队列已补线程恢复责任门槛，并覆盖恢复成功后的回收；仍未证明所有宿主线程都已退出任意 replacement 或 trampoline。Runtime/Session/票据路径保留清理所有者；直接 Provider 使用者须在析构前处理未完成的清理。
 - 没有认证与第三方引擎同时修改同一目标的任意安装、移除及卸载顺序。
 - 托管核心已与 RuntimeDetour 隔离，原 Provider 位于可选兼容程序集；尚未实现完整独立引擎。显式配置与迁移见[托管 Hook 边界](managed-hook-boundaries.md)。
 - 全局诊断 Sink 注册仍使用裸指针。宿主需停止诊断生产并等待在途写入退出，再注销和销毁；设置空指针本身不是并发销毁屏障。

@@ -29,4 +29,4 @@ CMake 会验证包内头文件、库和配置的哈希；设置 MonoBridge_EXPEC
 
 项目自有代码采用 [MIT License](../../LICENSE)，分发 SDK 时保留 LICENSE。本包不包含 Mono 运行库，实际运行库沿用自身许可。
 
-2026-12-09 本地运行时 SDK 已完成 Debug/Release 各 5 个静态库的构建安装，37 项清单核验，以及安装后独立消费者各 2/2。相应运行时 CTest 各 9/9，包含真实 Mono 自有生命周期各 19 条检查。源码基线、命令和未覆盖范围见[验证记录](../../docs/validation.md)；本地产物验收不表示已创建 GitHub Release。
+**打包流程已通过本地验证**：Debug/Release 契约测试各 8/8，托管桥接 424 条检查零失败，包内文档检查 14 项/40 个链接零失败，ZIP 解压后独立消费者各 2/2。完整源码配置另在官方 Mono 6.12.0.206 下通过 Debug/Release CTest 各 16/16；配置、复现命令与适用范围见[验证记录](../../docs/validation.md)。

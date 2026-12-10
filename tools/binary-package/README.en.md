@@ -29,4 +29,4 @@ CMake verifies hashes of public headers, libraries and configuration. Set MonoBr
 
 Project-owned code uses the [MIT License](../../LICENSE). Keep LICENSE with distributed SDKs. Mono itself is not included and retains its own licensing terms.
 
-On December 9, 2026, the local runtime SDK passed build/install checks for five static libraries per configuration, all 37 manifest entries, and independent installed consumers 2/2 in Debug and Release. Runtime CTest passed 9/9 each, including 19 owned real Mono lifecycle checks. See [validation](../../docs/validation.en.md) for source baselines, commands and remaining scope; local acceptance does not create a GitHub Release.
+**The packaging pipeline passed local validation:** Debug/Release contract tests 8/8 each, managed bridge 424 checks with zero failures, packaged-document checks 14 assets / 40 links with zero failures, and independent extracted-ZIP consumers 2/2 each. The separate full-source configuration passed Debug/Release CTest 16/16 each with official Mono 6.12.0.206. See [validation](../../docs/validation.en.md) for configurations, reproduction commands and scope.

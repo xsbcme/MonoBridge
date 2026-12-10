@@ -184,7 +184,7 @@ docs/                  架构、接入、验证与双语说明
 - [贡献指南](CONTRIBUTING.md) · [源码开放与分发](docs/publishing.md)
 - [GitHub 自动构建与 Releases](docs/github-actions.md)：普通提交自动测试；版本标签通过验证后发布 Windows x64 静态 SDK。
 
-2026-12-09 运行时测试配置：Debug/Release CTest 各 **9/9**，包含真实 Mono 自有对象生命周期夹具，各 **19 条检查**；静态 SDK 安装后独立消费者各 **2/2**。.NET Framework 托管入口为 **23 组、424 条检查、0 失败**。这些测试已实际执行；游戏宿主、长时间 GC 压力、其他 Mono 分支和动态 Domain 卸载仍需单独验收。具体配置、命令及源码基线见[验证记录](docs/validation.md)。
+**已通过本地验证（Windows x64 / Visual Studio 2022）**：官方 Mono 6.12.0.206 下，Debug/Release 源码测试各 **16/16**，覆盖真实 Mono 生命周期、托管核心契约和受控原生 Hook 回归。无 Hooks 静态 SDK 的发布流程另通过双配置契约测试各 **8/8**、托管桥接 **424 条检查/0 失败**及解压后独立消费者各 **2/2**。完整配置、复现命令与适用范围见[验证记录](docs/validation.md)。
 
 <!-- project-boundaries -->
 项目职责、宿主所有权和能力边界见[项目边界](docs/project-boundaries.md)。请配套使用同一版本的公开头、静态库与伴随程序集。

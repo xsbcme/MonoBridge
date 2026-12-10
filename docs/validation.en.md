@@ -2,22 +2,18 @@
 
 [中文](validation.md) | **English**
 
-These source configurations include runtime lifecycle and managed-core fixtures. Results were recorded on December 9, 2026, on Windows x64 / Visual Studio 2022. Validate a distribution against its matching source, options and package identity; a version number alone does not transfer results between configurations.
+The current source passed the following local checks on Windows x64 / Visual Studio 2022. Recorded December 10, 2026, at source commit `8a83a8f` (`main`). Full-source tests and the no-Hooks SDK release pipeline use separate build configurations.
 
 ## Configuration matrix
 
 | Configuration | Recorded Debug / Release results |
 |---|---|
-| Runtime, Hooks/Native Hooks/compatibility adapter disabled, real Mono lifecycle enabled | CTest 9/9 each, including 19 real-Mono checks each |
-| Managed core, Native Hooks/compatibility adapter disabled, matching Mono enabled | CTest 14/14 each; .NET Framework and actual Mono core contracts each 16 cases / 52 checks |
-| Default lifecycle-contract configuration | CTest 13/13 each |
-| Contracts with Hooks and Native Hooks disabled | CTest 8/8 each |
-| Installed runtime-SDK consumers | 2/2 each, consuming Mono.Host and Full without Hooks only through the installation |
-| .NET Framework managed bridge entry | 23 groups, `managed_bridge=424 failures=0` |
+| Full source: Hooks and Native Hooks enabled with official Mono 6.12.0.206; RuntimeDetour compatibility adapter disabled | CTest 16/16 each; real Mono lifecycle 19 checks each; managed-core contracts in a separate Mono process 16 cases / 52 checks each; native-hook tests cover install/remove, trampoline, cross-page protection and injected `VirtualProtect` restoration failure |
+| Static SDK release: Hooks, Native Hooks and RuntimeDetour compatibility adapter disabled; Mono not loaded | Contract CTest 8/8 each; managed bridge 23 groups / 424 checks / zero failures; packaged-document checks 14 assets / 40 links / zero failures; independent extracted-ZIP consumers 2/2 each |
 
 Runtime lifecycle regressions cover 23 groups, fake-resource Provider lifetime 11 groups and HookSession contracts 12 groups. Core fixtures use a fake Provider and leave direct method calls unchanged. Passing core contracts does not implement an independent interception engine.
 
-The actual Mono fixture runs owned `OwnedLifecycleFixture.dll` in a separate process, checking object returns, reference lifetime, invalidation, release and shutdown. The test environment supplies Mono and matching framework assemblies; the library does not redistribute them.
+The real-Mono fixture runs owned `OwnedLifecycleFixture.dll` in a separate process, checking object returns, reference lifetime, invalidation, release and shutdown. Another Mono process exercises managed-core contracts with a fake Provider; native-hook cases verify entry patching and rollback on controlled targets. The library has also been integrated and run in an actual consumer host. Consumer-specific test records remain with the consumer project, while this repository provides independently reproducible library tests. The test environment supplies Mono and matching framework assemblies; the library does not redistribute them.
 
 ## Reproduce the runtime matrix
 
@@ -28,8 +24,8 @@ Set these three variables to the corresponding runtime file, configuration direc
 ```powershell
 cmake -S . -B build/runtime-validation -G "Visual Studio 17 2022" -A x64 `
   -DMONOBRIDGE_BUILD_TESTS=ON -DMONOBRIDGE_BUILD_EXAMPLES=ON `
-  -DMONOBRIDGE_WARNINGS_AS_ERRORS=ON -DMONOBRIDGE_BUILD_HOOKS=OFF `
-  -DMONOBRIDGE_BUILD_NATIVE_HOOKS=OFF -DMONOBRIDGE_BUILD_RUNTIMEDETOUR_COMPAT=OFF `
+  -DMONOBRIDGE_WARNINGS_AS_ERRORS=ON -DMONOBRIDGE_BUILD_HOOKS=ON `
+  -DMONOBRIDGE_BUILD_NATIVE_HOOKS=ON -DMONOBRIDGE_BUILD_RUNTIMEDETOUR_COMPAT=OFF `
   "-DMONOBRIDGE_MONO_RUNTIME_DLL=$monoDll" `
   "-DMONOBRIDGE_MONO_CONFIG_DIR=$monoConfig" `
   "-DMONOBRIDGE_MONO_ASSEMBLY_PATH=$monoAssemblies"
@@ -41,12 +37,12 @@ ctest --test-dir build/runtime-validation -C Release --output-on-failure
 .\tools\binary-package\Build.ps1 -RuntimeOnly -Output C:/libs/monobridge-runtime
 ```
 
-Use a new SDK output directory. Installed consumers are in `tests/consumers/no_hooks`; point `CMAKE_PREFIX_PATH` at the new SDK and build/test Debug and Release. The SDK contains five static libraries using `/MDd` and `/MD` respectively; its 37 header, library and configuration manifest entries were verified.
+The CMake command above reproduces the full-source tests; `Build.ps1 -RuntimeOnly` builds a separate no-Hooks SDK. Use a new SDK output directory. Installed consumers are in `tests/consumers/no_hooks`; point `CMAKE_PREFIX_PATH` at the new SDK and build/test Debug and Release. See [GitHub builds](github-actions.en.md) for the complete ZIP packaging and independent consumer validation pipeline.
 
 See [lifecycle contracts](lifecycle-regressions.en.md) for matrix/assertions and [managed adapter boundaries](managed-hook-boundaries.en.md) for core builds. The default direct compiler script requires no NuGet. Building the .NET Framework 4.5.2 project requires its reference assemblies. Compilation of an optional compatibility engine from cached dependencies does not count as actual interception acceptance.
 
-## Acceptance limits
+## Validation scope
 
-Actual game hosts, sustained GC pressure, multiple domains, dynamic unloading, arbitrary native callback draining and same-target cross-engine coexistence remain unverified. Resource-ownership/cleanup tests do not prove that arbitrary trampolines or modules are unloadable. A complete independent Hook engine remains outside delivered capabilities.
+The matrix above is reproducible from this repository. Integration and runtime validation in an actual consumer host add coverage without implying compatibility with every Mono fork or host. The managed core tests session contracts using a fake Provider; an independent managed-method entry interception engine is not part of this release. Consumer-specific scenarios such as dynamic Domain unloading and same-target cross-engine coexistence are validated by the integrating project when needed.
 
 Run `python -B scripts/verify_docs.py` for documentation checks. Keep logs and temporary results in output directories, outside source commits.

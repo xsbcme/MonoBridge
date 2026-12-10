@@ -12,7 +12,7 @@ MonoBridge 是独立的 Mono 桥接库，当前版本为 `0.1.3` 开发版。仓
 
 ## 版本与验证范围
 
-`0.1.3` 是开发版。已验证 Windows x64 / Visual Studio 2022；最低语言要求是 C++17。原生受控测试、.NET Framework 托管测试、真实 Mono 独立进程生命周期测试与新静态 SDK 独立消费验证已执行，结果和源码基线分别记录在[验证范围](validation.md)。其他 Mono 分支、长期 GC 压力、Domain 卸载和游戏宿主联测仍需单独验收。分发包以对应源码配置的验证结果为准。
+`0.1.3` 是开发版。Windows x64 / Visual Studio 2022 下，完整源码配置已通过 Debug/Release CTest 各 16/16，覆盖官方 Mono 独立进程生命周期、托管核心契约与受控原生 Hook 测试；无 Hooks 静态 SDK 已通过打包和解压后独立消费者测试。最低语言要求为 C++17。测试配置、结果及适用范围见[验证记录](validation.md)。
 
 源码可见性、Git 标签和 GitHub Release 分别维护。[GitHub 工作流](github-actions.md)对普通提交自动构建测试，对版本匹配的 `v*` 标签在验收通过后发布预编译静态 SDK；公开源码或普通提交本身不会创建 Release。`0.x` 产物标记为预发布，不构成稳定版或跨平台兼容承诺。完整独立 Hook 引擎不属于当前已交付能力。
 

@@ -58,4 +58,4 @@ The core suite contains 16 cases and 52 checks: assembly references, implicit en
 
 See [validation](validation.en.md) for build matrices, installed-source compilation and measured results, and [lifecycle regressions](lifecycle-regressions.en.md) for earlier ownership work.
 
-An independent interception engine remains undelivered. Native entry modification, arbitrary callback drain and trampoline reclamation need independent guarantees from the underlying engine. Cross-engine coexistence, actual consumers and prolonged stress each require separate acceptance.
+The managed core does not include an independent interception engine. `NativeMethodHook` provides native entry modification and has passed controlled regressions and integration in an actual consumer host. Managed-core session tests do not establish arbitrary callback draining, dynamic unloading or same-target cross-engine coexistence; consumers exercising those scenarios validate them in their own environments.

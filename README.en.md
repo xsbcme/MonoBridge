@@ -184,7 +184,7 @@ docs/                  Architecture, integration, validation and bilingual guide
 - [Contributing](CONTRIBUTING.en.md) · [Public source and distribution](docs/publishing.en.md)
 - [GitHub builds and Releases](docs/github-actions.en.md): ordinary commits run checks; validated version tags publish Windows x64 static SDKs.
 
-December 9, 2026 local runtime configuration: Debug/Release CTest **9/9 each**, including an owned-object real Mono lifecycle fixture with **19 checks each**; independent installed-SDK consumers **2/2 each**. The .NET Framework managed entry passed **23 groups, 424 checks, zero failures**. These tests were executed. Game hosts, sustained GC pressure, other Mono forks and dynamic Domain unloading still need separate acceptance. See [validation](docs/validation.en.md) for configurations, commands and source baselines.
+**Locally validated (Windows x64 / Visual Studio 2022):** Debug/Release source tests passed **16/16 each** with official Mono 6.12.0.206, covering real Mono lifecycle, managed-core contracts and controlled native-hook regressions. The separate no-Hooks static SDK release pipeline passed contracts **8/8 each**, managed bridge **424 checks / zero failures**, and independent extracted-ZIP consumers **2/2 each**. See [validation](docs/validation.en.md) for configurations, reproduction commands and scope.
 
 <!-- project-boundaries -->
 See [project boundaries](docs/project-boundaries.en.md) for responsibilities, host ownership and capability limits. Use matching versions of public headers, static libraries and companion assemblies.
