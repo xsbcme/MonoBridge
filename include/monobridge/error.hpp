@@ -31,6 +31,8 @@ enum class ErrorCode {
     ObjectCollected,
     ObjectTypeMismatch,
     ReadOnlyField,
+    VerificationFailed,
+    BindingExpired,
     UnsupportedValueType,
     // A wrapper object exists but its handle was invalidated by shutdown. The last
     // native copy only frees the local control block and never reaches Mono again.

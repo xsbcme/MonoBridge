@@ -67,6 +67,37 @@ public:
     virtual bool is_null() const = 0;
 };
 
+// A prebound scalar field for native hook callbacks. native_field is backend
+// private (MonoClassField* for the Mono backend) and is only interpreted by the
+// backend that produced this binding.
+struct HookSafeFieldBinding {
+    std::uint64_t generation = 0;
+    ValueType value_type = ValueType::Void;
+    void* native_field = nullptr;
+    std::shared_ptr<const FieldToken> token;
+};
+
+// Synchronous field access for a native replacement running on the target
+// thread. Implementations attach the current thread themselves and never
+// dispatch through a host executor.
+class HookSafeAccessBackend {
+public:
+    virtual ~HookSafeAccessBackend() = default;
+    virtual Result<HookSafeFieldBinding> bind_field(const FieldSpec& spec) = 0;
+    virtual Result<std::int32_t> read_i32(const HookSafeFieldBinding& field, void* object) = 0;
+    virtual Result<std::int64_t> read_i64(const HookSafeFieldBinding& field, void* object) = 0;
+    virtual Result<float> read_f32(const HookSafeFieldBinding& field, void* object) = 0;
+    virtual Result<double> read_f64(const HookSafeFieldBinding& field, void* object) = 0;
+    virtual Result<void> write_i32(const HookSafeFieldBinding& field, void* object,
+                                   std::int32_t value) = 0;
+    virtual Result<void> write_i64(const HookSafeFieldBinding& field, void* object,
+                                   std::int64_t value) = 0;
+    virtual Result<void> write_f32(const HookSafeFieldBinding& field, void* object,
+                                   float value) = 0;
+    virtual Result<void> write_f64(const HookSafeFieldBinding& field, void* object,
+                                   double value) = 0;
+};
+
 // A value-carried object reference. Copying and moving are cheap; destruction drops
 // one handle reference. An empty reference denotes the null managed object.
 class ObjectRef {
@@ -129,6 +160,21 @@ public:
     // target has been reclaimed. The promotion is safe under a concurrent GC: the
     // backend re-verifies the target after creating the strong handle.
     virtual Result<ObjectRef> promote_weak(const WeakRef& weak) = 0;
+    // Monotonic generation of images and metadata visible to this backend. The
+    // Runtime caches tokens only while this value matches the bind generation.
+    virtual std::uint64_t binding_generation() const noexcept { return 0; }
+
+    // Enables token caching. Backends whose metadata can change without a
+    // generation update keep this off and resolve on every bind.
+    virtual bool stable_bindings() const noexcept { return false; }
+
+    // Optional hook-safe backend. Backends without synchronous field access leave
+    // the default error so native replacements stay fail-closed.
+    virtual Result<std::shared_ptr<HookSafeAccessBackend>> hook_safe_backend() {
+        return Error{ErrorCode::CapabilityUnavailable, Stage::Invoke,
+                     "backend has no hook-safe field access"};
+    }
+
     // Releases backend-owned resources. A cleanup or scheduling failure is reported by
     // throwing; Runtime maps it to CleanupFailed and keeps the shutdown ticket incomplete.
     virtual void disconnect() = 0;

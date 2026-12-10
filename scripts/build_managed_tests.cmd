@@ -1,5 +1,8 @@
 @echo off
 setlocal
+rem The framework compiler needs no native library search paths. Do not inherit
+rem incomplete Visual Studio LIB entries into this child compiler process.
+set "LIB="
 rem Compiles and runs the managed ObjectTable tests with the Windows .NET Framework 4
 rem compiler. This is the repeatable counterpart to the native CTest targets.
 set "ROOT=%~dp0.."

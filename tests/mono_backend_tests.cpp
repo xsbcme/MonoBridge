@@ -9,6 +9,7 @@
 #include <atomic>
 #include <future>
 #include <thread>
+#include <utility>
 
 using namespace monobridge;
 #define CHECK(condition) do { if (!(condition)) throw std::runtime_error("check failed at line " + std::to_string(__LINE__) + ": " #condition); } while (false)
@@ -63,6 +64,9 @@ struct Fake {
     std::thread::id free_thread;
     int switches = 0;
     int calls = 0;
+    int unbox_calls = 0;
+    int field_reads = 0;
+    int field_writes = 0;
     int weak_calls = 0;
     bool fail_weak = false;
     bool collect_weak = false;
@@ -210,7 +214,16 @@ struct Fake {
         }
         return result;
     }
-    static void* object_unbox(void* object) { return static_cast<Object*>(object)->data.data(); }
+    static void* object_unbox(void* object) {
+        auto* boxed = static_cast<Object*>(object);
+        // Mono asserts for reference types here; mirror that contract so fake
+        // object-return tests cannot hide an invalid native API call.
+        CHECK(boxed->type.code == 0x02 || boxed->type.code == 0x08 ||
+              boxed->type.code == 0x0a || boxed->type.code == 0x0c ||
+              boxed->type.code == 0x0d);
+        ++active->unbox_calls;
+        return boxed->data.data();
+    }
     static void* object_get_class(void* object) { return &static_cast<Object*>(object)->type; }
     static void* class_get_type(void* type) { return type; }
     static const char* class_get_name(void*) { return "FixtureException"; }
@@ -268,21 +281,26 @@ struct Fake {
     static void* field_get_parent(void* field) { (void)field; return &active->owner_type; }
     static void* class_vtable(void*, void*) { return &active->owner_type; }
     static void field_get_value(void* object, void* field, void* value) {
+        ++active->field_reads;
         (void)object;
         std::memcpy(value, static_cast<Field*>(field)->data.data(), static_cast<Field*>(field)->data.size());
     }
     static void field_set_value(void* object, void* field, void* value) {
+        ++active->field_writes;
         if (!object) { ++active->null_field_writes; return; }
         if (active->read_only_field) return;
         std::memcpy(static_cast<Field*>(field)->data.data(), value, static_cast<Field*>(field)->data.size());
     }
     static void* field_get_value_object(void*, void* field, void*) {
+        ++active->field_reads;
         return static_cast<Field*>(field)->object_data;
     }
     static void field_static_get_value(void*, void* field, void* value) {
+        ++active->field_reads;
         std::memcpy(value, static_cast<Field*>(field)->data.data(), static_cast<Field*>(field)->data.size());
     }
     static void field_static_set_value(void*, void* field, void* value) {
+        ++active->field_writes;
         if (active->read_only_field) return;
         std::memcpy(static_cast<Field*>(field)->data.data(), value, static_cast<Field*>(field)->data.size());
     }
@@ -671,6 +689,21 @@ void object_null_result() {
     f.fake.null_result = true;
     code(f.runtime.invoke(context, method), ErrorCode::NullResult);
 }
+void reference_returns_never_unbox() {
+    Fixture f;
+    f.fake.methods.push_back({"Make", {0x1c}, {}});
+    f.fake.methods.push_back({"Self", {0x1c}, {}, 0});
+    auto make = take(f.runtime.bind<ObjectRef()>(f.scope, f.lane,
+        {{"Fixture", "Tests", "Bridge"}, "Make"}));
+    auto self = take(f.runtime.bind_instance<ObjectRef()>(f.scope, f.lane,
+        {{"Fixture", "Tests", "Bridge"}, "Self"}));
+    auto context = take(f.runtime.enter(f.lane));
+    auto object = take(f.runtime.invoke(context, make));
+    CHECK(!object.is_null());
+    auto result = take(f.runtime.invoke(context, self, object));
+    CHECK(!result.is_null());
+    CHECK(f.fake.unbox_calls == 0);
+}
 void instance_method_invoke() {
     // An instance method on a managed target object.
     Fixture f;
@@ -855,9 +888,137 @@ void unsupported_static_reference_write_has_no_side_effect() {
     code(f.runtime.write_field(context, field, ObjectRef{}), ErrorCode::UnsupportedValueType);
     CHECK(f.fake.null_field_writes == 0);
 }
+void retained_callback_backend_is_inert_after_destruction() {
+    Fake fake; fake.fields.push_back({"Number",{0x08}});
+    std::shared_ptr<HookSafeAccessBackend> adapter; HookSafeFieldBinding field;
+    FieldSpec spec{{{"Fixture","Tests","Bridge"},"Number"},ValueType::Int32,FieldKind::Instance};
+    {
+        auto backend=make_mono_backend(options_for(fake)); CHECK(backend->connect());
+        adapter=take(backend->hook_safe_backend()); field=take(adapter->bind_field(spec));
+        CHECK(adapter->read_i32(field,&fake));
+        backend->disconnect();
+    }
+    code(adapter->bind_field(spec),ErrorCode::NotRunning);
+    code(adapter->read_i32(field,&fake),ErrorCode::BackendUnavailable);
+    code(adapter->write_i32(field,&fake,7),ErrorCode::BackendUnavailable);
+}
+void callback_backend_rejects_foreign_field_tokens() {
+    Fake fake; fake.fields.push_back({"Number",{0x08}});
+    auto a=make_mono_backend(options_for(fake)),b=make_mono_backend(options_for(fake));
+    CHECK(a->connect());CHECK(b->connect());
+    auto aa=take(a->hook_safe_backend()),bb=take(b->hook_safe_backend());
+    FieldSpec spec{{{"Fixture","Tests","Bridge"},"Number"},ValueType::Int32,FieldKind::Instance};
+    auto field=take(aa->bind_field(spec));
+    code(bb->read_i32(field,&fake),ErrorCode::WrongRuntime);
+    code(bb->write_i32(field,&fake,7),ErrorCode::WrongRuntime);
+    a->disconnect();b->disconnect();
+}
+void metadata_epoch_invalidates_cache_hits_and_callbacks() {
+    Fake fake; fake.fields.push_back({"Number",{0x08}});
+    auto epoch=std::make_shared<std::atomic<std::uint64_t>>(0);
+    auto options=options_for(fake); options.stable_bindings=true; options.metadata_epoch=epoch;
+    int resolutions=0;auto resolver=options.image_resolver;
+    options.image_resolver=[&](void* domain,const std::string& name)->Result<void*>{++resolutions;return resolver(domain,name);};
+    auto runtime=take(Runtime::connect(make_mono_backend(std::move(options))));
+    auto scope=take(runtime.create_scope());auto lane=take(runtime.create_lane("epoch"));
+    FieldSpec spec{{{"Fixture","Tests","Bridge"},"Number"},ValueType::Int32,FieldKind::Instance};
+    auto field=take(runtime.bind_field<std::int32_t>(scope,lane,spec.name));
+    auto cached=take(runtime.bind_field<std::int32_t>(scope,lane,spec.name));(void)cached;CHECK(resolutions==1);
+    auto adapter=take(runtime.hook_safe_backend());auto callback_field=take(adapter->bind_field(spec));
+    ++*epoch;
+    auto context=take(runtime.enter(lane));
+    // The instance target is intentionally absent: use the callback entry to
+    // assert stale metadata is rejected before any Mono field API call.
+    code(adapter->read_i32(callback_field,&fake),ErrorCode::BindingExpired);
+    code(adapter->write_i32(callback_field,&fake,4),ErrorCode::BindingExpired);
+    const int before=resolutions;
+    auto rebound=take(runtime.bind_field<std::int32_t>(scope,lane,spec.name));(void)rebound;
+    CHECK(resolutions==before+1);auto refreshed=take(adapter->bind_field(spec));
+    CHECK(refreshed.generation>callback_field.generation);CHECK(adapter->read_i32(refreshed,&fake));
+    (void)field;
+}
+void callback_backend_rejects_static_fields() {
+    Fake fake;fake.fields.push_back({"Number",{0x08},0x10});
+    auto backend=make_mono_backend(options_for(fake));CHECK(backend->connect());auto adapter=take(backend->hook_safe_backend());
+    FieldSpec spec{{{"Fixture","Tests","Bridge"},"Number"},ValueType::Int32,FieldKind::Static};
+    code(adapter->bind_field(spec),ErrorCode::UnsupportedValueType);backend->disconnect();
+}
+struct InterceptExecutor final : Executor {
+    std::shared_ptr<Executor> inner = make_serial_executor();
+    std::function<void()> before_next_task;
+    Result<void> post(Task task) override {
+        auto before = std::exchange(before_next_task, {});
+        return inner->post([before=std::move(before),task=std::move(task)] {
+            if (before) before();
+            task();
+        });
+    }
+    bool is_current_thread() const noexcept override { return inner->is_current_thread(); }
+    std::thread::id thread_id() const noexcept override { return inner->thread_id(); }
+    Result<std::size_t> pump(std::size_t limit) override { return inner->pump(limit); }
+    Result<void> drain() override { return inner->drain(); }
+    Result<void> shutdown() override { return inner->shutdown(); }
+    void report_failure(std::exception_ptr failure) noexcept override { inner->report_failure(failure); }
+};
+void executor_boundary_rechecks_all_method_and_field_tokens() {
+    for (int operation=0; operation<6; ++operation) {
+        Fake fake;
+        fake.methods.push_back({"Read",{0x08},{}});
+        fake.methods.push_back({"ReadInstance",{0x08},{},0});
+        fake.methods.push_back({"Make",{0x1c},{}});
+        fake.fields.push_back({"StaticNumber",{0x08},0x10});
+        fake.fields.push_back({"Number",{0x08}});
+        auto epoch=std::make_shared<std::atomic<std::uint64_t>>(0);
+        auto executor=std::make_shared<InterceptExecutor>();
+        auto options=options_for(fake);options.executor=executor;options.metadata_epoch=epoch;
+        auto runtime=take(Runtime::connect(make_mono_backend(std::move(options))));
+        auto scope=take(runtime.create_scope());auto lane=take(runtime.create_lane("execution-boundary"));
+        auto method=take(runtime.bind<std::int32_t()>(scope,lane,{{"Fixture","Tests","Bridge"},"Read"}));
+        auto instance=take(runtime.bind_instance<std::int32_t()>(scope,lane,{{"Fixture","Tests","Bridge"},"ReadInstance"}));
+        auto make=take(runtime.bind<ObjectRef()>(scope,lane,{{"Fixture","Tests","Bridge"},"Make"}));
+        auto field=take(runtime.bind_field<std::int32_t>(scope,lane,{{"Fixture","Tests","Bridge"},"Number"}));
+        auto static_field=take(runtime.bind_field<std::int32_t>(scope,lane,{{"Fixture","Tests","Bridge"},"StaticNumber"},FieldKind::Static));
+        auto context=take(runtime.enter(lane));auto target=take(runtime.invoke(context,make));
+        const auto calls=fake.calls;
+        // Runs after Runtime preflight, immediately before the backend task.
+        executor->before_next_task=[epoch]{epoch->fetch_add(1);};
+        switch(operation) {
+        case 0: code(runtime.invoke(context,method),ErrorCode::BindingExpired);break;
+        case 1: code(runtime.invoke(context,instance,target),ErrorCode::BindingExpired);break;
+        case 2: code(runtime.read_field(context,static_field),ErrorCode::BindingExpired);break;
+        case 3: code(runtime.read_field(context,field,target),ErrorCode::BindingExpired);break;
+        case 4: code(runtime.write_field(context,static_field,std::int32_t{8}),ErrorCode::BindingExpired);break;
+        case 5: code(runtime.write_field(context,field,target,std::int32_t{8}),ErrorCode::BindingExpired);break;
+        }
+        CHECK(epoch->load()==1 && fake.calls==calls && fake.field_reads==0 && fake.field_writes==0);
+    }
+}
+void raw_callback_tokens_cannot_be_restamped_or_retyped() {
+    Fake fake;fake.fields.push_back({"Number",{0x08}});
+    auto epoch=std::make_shared<std::atomic<std::uint64_t>>(0);
+    auto options=options_for(fake);options.metadata_epoch=epoch;
+    auto backend=make_mono_backend(std::move(options));CHECK(backend->connect());
+    auto adapter=take(backend->hook_safe_backend());
+    FieldSpec spec{{{"Fixture","Tests","Bridge"},"Number"},ValueType::Int32,FieldKind::Instance};
+    auto field=take(adapter->bind_field(spec));auto modified=field;modified.value_type=ValueType::Int64;
+    code(adapter->read_i64(modified,&fake),ErrorCode::InvalidArgument);
+    code(adapter->write_i64(modified,&fake,42),ErrorCode::InvalidArgument);
+    ++*epoch;modified=field;modified.generation=backend->binding_generation();
+    code(adapter->read_i32(modified,&fake),ErrorCode::InvalidArgument);
+    code(adapter->write_i32(modified,&fake,42),ErrorCode::InvalidArgument);
+    CHECK(fake.field_reads==0 && fake.field_writes==0);backend->disconnect();
+}
+
 }
 int main() {
     const std::pair<const char*, void(*)()> tests[] = {
+        {"retained_callback_backend_is_inert_after_destruction",retained_callback_backend_is_inert_after_destruction},
+        {"callback_backend_rejects_foreign_field_tokens",callback_backend_rejects_foreign_field_tokens},
+        {"metadata_epoch_invalidates_cache_hits_and_callbacks",metadata_epoch_invalidates_cache_hits_and_callbacks},
+        {"callback_backend_rejects_static_fields",callback_backend_rejects_static_fields},
+        {"executor_boundary_rechecks_all_method_and_field_tokens",executor_boundary_rechecks_all_method_and_field_tokens},
+        {"raw_callback_tokens_cannot_be_restamped_or_retyped",raw_callback_tokens_cannot_be_restamped_or_retyped},
+
         {"injected_executor_owns_mono_calls", injected_executor_owns_mono_calls},
         {"executor_reentrant_drain_and_failures", executor_reentrant_drain_and_failures},
         {"exports_and_root", exports_and_root}, {"exact_signatures", exact_signatures},
@@ -871,6 +1032,7 @@ int main() {
         {"void_success", void_success}, {"loaded_module", loaded_module},
         {"object_retain_and_weak", object_retain_and_weak},
         {"object_null_result", object_null_result},
+        {"reference_returns_never_unbox", reference_returns_never_unbox},
         {"instance_method_invoke", instance_method_invoke},
         {"field_read_write", field_read_write},
         {"float_field_is_a_value_type", float_field_is_a_value_type},

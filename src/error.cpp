@@ -26,6 +26,8 @@ const char* error_code_name(ErrorCode code) noexcept {
     case ErrorCode::ObjectCollected: return "ObjectCollected";
     case ErrorCode::ObjectTypeMismatch: return "ObjectTypeMismatch";
     case ErrorCode::ReadOnlyField: return "ReadOnlyField";
+    case ErrorCode::VerificationFailed: return "VerificationFailed";
+    case ErrorCode::BindingExpired: return "BindingExpired";
     case ErrorCode::UnsupportedValueType: return "UnsupportedValueType";
     case ErrorCode::ObjectExpired: return "ObjectExpired";
     case ErrorCode::CapabilityUnavailable: return "CapabilityUnavailable";

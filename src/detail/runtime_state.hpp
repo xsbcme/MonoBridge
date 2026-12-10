@@ -1,6 +1,7 @@
 #pragma once
 
 #include <monobridge/runtime.hpp>
+#include <monobridge/BindingRegistry.hpp>
 
 #include <deque>
 #include <mutex>
@@ -37,6 +38,7 @@ struct BindingState {
     std::shared_ptr<ScopeState> scope;
     std::shared_ptr<LaneState> lane;
     MethodSpec spec;
+    BindingGeneration generation;
     std::shared_ptr<const MethodToken> token;
 };
 struct FieldBindingState {
@@ -44,6 +46,7 @@ struct FieldBindingState {
     std::shared_ptr<ScopeState> scope;
     std::shared_ptr<LaneState> lane;
     FieldSpec spec;
+    BindingGeneration generation;
     std::shared_ptr<const FieldToken> token;
 };
 struct TaskState {
@@ -67,9 +70,12 @@ struct RuntimeState {
     std::uint64_t id = 0;
     RuntimePhase phase = RuntimePhase::Running;
     std::unique_ptr<Backend> backend;
+    std::shared_ptr<BindingRegistry> bindings = std::make_shared<BindingRegistry>();
+    std::uint64_t binding_generation = 0;
     Options options;
     std::shared_ptr<ScopeState> root = std::make_shared<ScopeState>();
     std::vector<std::shared_ptr<LaneState>> lanes;
+    std::vector<std::shared_ptr<ShutdownParticipant>> shutdown_participants;
     std::size_t pending = 0;
     std::size_t normal_pending = 0;
     std::size_t control_pending = 0;
@@ -82,6 +88,7 @@ struct RuntimeState {
     std::uint64_t lost = 0;
     std::deque<DiagnosticEvent> events;
     bool disconnecting = false;
+    bool finalizing = false;
 };
 
 bool closed(const std::shared_ptr<ScopeState>& scope) noexcept;

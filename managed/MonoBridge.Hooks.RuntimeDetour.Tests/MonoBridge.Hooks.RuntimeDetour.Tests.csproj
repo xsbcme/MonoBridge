@@ -1,0 +1,16 @@
+<Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <OutputType>Exe</OutputType><AssemblyName>MonoBridge.Hooks.RuntimeDetour.Tests</AssemblyName>
+    <TargetFrameworkVersion>v4.5.2</TargetFrameworkVersion><LangVersion>5</LangVersion>
+    <OutputPath>bin\$(Configuration)\</OutputPath>
+  </PropertyGroup>
+  <ItemGroup><Reference Include="System"/><Reference Include="System.Core"/></ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\MonoBridge.Hooks\MonoBridge.Hooks.csproj"><Project>{16E69E9E-832F-4C9F-A0D4-1D02E4FF771B}</Project><Name>MonoBridge.Hooks</Name></ProjectReference>
+    <ProjectReference Include="..\MonoBridge.Hooks.RuntimeDetour\MonoBridge.Hooks.RuntimeDetour.csproj"><Project>{0E9182ED-19BA-4F3B-B84B-BB18C5749ABB}</Project><Name>MonoBridge.Hooks.RuntimeDetour</Name></ProjectReference>
+    <Compile Include="..\MonoBridge.Hooks.Tests\HookTests.cs"><Link>HookTests.cs</Link></Compile>
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+</Project>

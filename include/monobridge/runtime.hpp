@@ -1,6 +1,7 @@
 #pragma once
 
 #include "backend.hpp"
+#include "WritePolicy.hpp"
 
 #include <chrono>
 #include <functional>
@@ -22,9 +23,16 @@ struct BindingState;
 struct FieldBindingState;
 struct EntryState;
 struct TaskState;
+struct HookSessionState;
+void finalize(const std::shared_ptr<RuntimeState>& state) noexcept;
+Result<Value> invoke_shutdown(const std::shared_ptr<RuntimeState>& state,
+    const std::shared_ptr<BindingState>& method, std::vector<Value> arguments);
+Result<Value> invoke_context_erased(const EntryState* context,
+    const std::shared_ptr<BindingState>& method, std::vector<Value> arguments);
 }
 
 class ScopeView;
+class ShutdownContext;
 
 // Running -> Stopping -> Releasing -> Stopped. CleanupFailed is a terminal-but-retryable
 // state entered when the Releasing stage cannot complete (e.g. release scheduling failed);
@@ -162,6 +170,8 @@ public:
     ExecutionContext& operator=(const ExecutionContext&) = delete;
 private:
     friend class Runtime;
+    friend class HookSession;
+    friend struct detail::HookSessionState;
     std::unique_ptr<detail::EntryState> state_;
 };
 
@@ -169,9 +179,36 @@ class ShutdownTicket {
 public:
     RuntimeSnapshot snapshot() const;
     bool completed() const noexcept;
+    // Retry a failed/draining release even after the Runtime wrapper is destroyed.
+    // Does not restart a running runtime or wait for active operations.
+    void retry() const noexcept;
 private:
     friend class Runtime;
     std::shared_ptr<detail::RuntimeState> state_;
+};
+
+class RuntimeActivity {
+public:
+    RuntimeActivity() = default;
+    ~RuntimeActivity();
+    RuntimeActivity(RuntimeActivity&&) noexcept;
+    RuntimeActivity& operator=(RuntimeActivity&&) noexcept;
+    RuntimeActivity(const RuntimeActivity&) = delete;
+    RuntimeActivity& operator=(const RuntimeActivity&) = delete;
+private:
+    friend class Runtime;
+    explicit RuntimeActivity(std::shared_ptr<detail::RuntimeState> state)
+        : state_(std::move(state)) {}
+    std::shared_ptr<detail::RuntimeState> state_;
+};
+
+class ShutdownParticipant {
+public:
+    virtual ~ShutdownParticipant() = default;
+    // false means cleanup is still draining; the participant remains registered for
+    // Runtime::stop() or ShutdownTicket::retry(). Implementations must not wait for
+    // in-flight work.
+    virtual Result<bool> shutdown(ShutdownContext& context) = 0;
 };
 
 namespace detail {
@@ -202,8 +239,25 @@ template <class Signature>
 class Method {
 private:
     friend class Runtime;
+    friend class ShutdownContext;
     explicit Method(std::shared_ptr<detail::BindingState> state) : state_(std::move(state)) {}
     std::shared_ptr<detail::BindingState> state_;
+};
+
+class ShutdownContext {
+public:
+    template <class R, class... Args>
+    Result<R> invoke(const Method<R(Args...)>& method,
+                     typename detail::Identity<Args>::type... arguments) const {
+        return detail::decode<R>(detail::invoke_shutdown(state_, method.state_,
+            {Value(std::move(arguments))...}));
+    }
+private:
+    friend class Runtime;
+    friend void detail::finalize(const std::shared_ptr<detail::RuntimeState>&) noexcept;
+    explicit ShutdownContext(std::shared_ptr<detail::RuntimeState> state)
+        : state_(std::move(state)) {}
+    std::shared_ptr<detail::RuntimeState> state_;
 };
 
 template <class T>
@@ -237,6 +291,11 @@ public:
                             std::string_view phase = {});
     ShutdownTicket stop() noexcept;
     RuntimeSnapshot snapshot() const;
+    Result<void> register_shutdown_participant(
+        const std::shared_ptr<ShutdownParticipant>& participant);
+    // Callback accesses participate in stop admission and draining. A returned
+    // adapter does not keep a destroyed Runtime running.
+    Result<std::shared_ptr<HookSafeAccessBackend>> hook_safe_backend();
 
     template <class Signature>
     Result<Method<Signature>> bind(const Scope& scope, const Lane& lane, MethodName name) {
@@ -262,6 +321,16 @@ public:
                      typename detail::Identity<Args>::type... arguments) {
         return detail::decode<R>(invoke_erased(context, method.state_,
             {Value(std::move(arguments))...}, nullptr));
+    }
+
+    // Invoke a previously bound method through the runtime that owns the supplied
+    // context. This form is useful to providers that must not retain a Runtime wrapper.
+    template <class R, class... Args>
+    static Result<R> invoke_context(const ExecutionContext& context,
+                                    const Method<R(Args...)>& method,
+                                    typename detail::Identity<Args>::type... arguments) {
+        return detail::decode<R>(detail::invoke_context_erased(context.state_.get(),
+            method.state_, {Value(std::move(arguments))...}));
     }
 
     // Instance method invocation: the target object must originate from this runtime
@@ -297,14 +366,16 @@ public:
         return detail::decode<T>(read_field_erased(context, field.state_, target.token().get()));
     }
     template <class T>
-    Result<void> write_field(const ExecutionContext& context, const Field<T>& field, T value) {
-        return write_field_erased(context, field.state_, nullptr, Value(std::move(value)));
+    Result<void> write_field(const ExecutionContext& context, const Field<T>& field, T value,
+                             WritePolicy policy = WritePolicy{false}) {
+        return write_field_erased(context, field.state_, nullptr, Value(std::move(value)), std::move(policy));
     }
     template <class T>
     Result<void> write_field(const ExecutionContext& context, const Field<T>& field,
-                             const ObjectRef& target, T value) {
+                             const ObjectRef& target, T value,
+                             WritePolicy policy = WritePolicy{false}) {
         if (!target.token()) return Error{ErrorCode::NullObject, Stage::Invoke, "write target is empty"};
-        return write_field_erased(context, field.state_, target.token().get(), Value(std::move(value)));
+        return write_field_erased(context, field.state_, target.token().get(), Value(std::move(value)), std::move(policy));
     }
 
     // Object lifecycle. retain_object wraps a managed object value produced by a call
@@ -353,7 +424,10 @@ public:
     }
 
 private:
+    friend class HookSession;
+    friend class HookHandle;
     explicit Runtime(std::shared_ptr<detail::RuntimeState> state);
+    static Result<RuntimeActivity> acquire_activity(const ExecutionContext& context);
     Result<Scope> create_scope_with(std::shared_ptr<detail::ScopeState> parent, ScopeOptions options);
     Result<std::shared_ptr<detail::BindingState>> bind_erased(
         const Scope& scope, const Lane& lane, MethodSpec spec);
@@ -368,7 +442,7 @@ private:
         const std::shared_ptr<detail::FieldBindingState>& field, const ObjectToken* target);
     Result<void> write_field_erased(const ExecutionContext& context,
         const std::shared_ptr<detail::FieldBindingState>& field, const ObjectToken* target,
-        Value value);
+        Value value, WritePolicy policy);
     Result<std::shared_ptr<detail::TaskState>> submit_erased(
         const std::shared_ptr<detail::BindingState>& method,
         std::vector<Value> arguments, SubmitOptions options, const Scope* scope);

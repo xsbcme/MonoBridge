@@ -1,6 +1,9 @@
 #include <monobridge/mono.hpp>
+#include <monobridge/hooks/HookSafeAccess.hpp>
 
 #include <array>
+#include <cstddef>
+#include <functional>
 #include <atomic>
 #include <cstring>
 #include <limits>
@@ -9,6 +12,7 @@
 #include <stdexcept>
 #include <mutex>
 #include <set>
+#include <unordered_map>
 #include <utility>
 
 namespace monobridge {
@@ -44,6 +48,10 @@ struct Api {
     void* (*signature_get_return_type)(void*) = nullptr;
     int (*type_is_byref)(void*) = nullptr;
     int (*type_get_type)(void*) = nullptr;
+    // mono_type_get_underlying_type turns a MonoType for an enum into its
+    // storage type (int32 for Stat.StatTypes). Without it, enum fields and
+    // enum parameters report MONO_TYPE_VALUETYPE and never match Int32.
+    void* (*type_get_underlying_type)(void*) = nullptr;
     void* (*runtime_invoke)(void*, void*, void**, void**) = nullptr;
     void* (*object_unbox)(void*) = nullptr;
     void* (*object_get_class)(void*) = nullptr;
@@ -123,6 +131,22 @@ private:
 // that finds its handle already gone and skips the second free (exactly-once release).
 struct BackendLifetime {
     std::atomic<bool> disconnected{false};
+    std::mutex access_mutex;
+    std::atomic<std::uint64_t> generation{1};
+    std::mutex generation_mutex;
+    std::shared_ptr<const std::atomic<std::uint64_t>> metadata_epoch;
+    std::uint64_t observed_epoch = 0;
+    std::uint64_t current_generation() noexcept {
+        std::lock_guard<std::mutex> lock(generation_mutex);
+        if (metadata_epoch) {
+            const auto epoch = metadata_epoch->load(std::memory_order_acquire);
+            if (epoch != observed_epoch) {
+                observed_epoch = epoch;
+                generation.fetch_add(1, std::memory_order_acq_rel);
+            }
+        }
+        return generation.load(std::memory_order_acquire);
+    }
     std::mutex mutex;
     std::set<std::uint32_t> live_handles;
     // Owned copy of the resolved Api table used to free handles during disconnect().
@@ -204,6 +228,7 @@ private:
 class MonoFieldToken final : public FieldToken {
 public:
     std::shared_ptr<const int> identity;
+    std::uint64_t generation = 0;
     void* field = nullptr;      // MonoClassField*
     void* klass = nullptr;      // declaring MonoClass*
     std::uint32_t flags = 0;    // Mono field attributes (FIELD_ATTRIBUTE_*)
@@ -212,6 +237,136 @@ public:
 Error error(ErrorCode code, Stage stage, std::string message) {
     return {code, stage, std::move(message)};
 }
+
+// Hook-safe scalar access. It never queues work; the current target thread is
+// attached to the Mono domain for the duration of one read or write.
+class MonoHookSafeAccessBackend final : public HookSafeAccessBackend {
+public:
+    using BindField = std::function<Result<std::shared_ptr<const FieldToken>>(const FieldSpec&)>;
+    using Generation = std::function<std::uint64_t()>;
+
+    MonoHookSafeAccessBackend(Api api, void* domain,
+                              std::shared_ptr<BackendLifetime> lifetime,
+                              std::shared_ptr<const int> identity,
+                              BindField bind, Generation generation)
+        : api_(api), domain_(domain), lifetime_(std::move(lifetime)),
+          identity_(std::move(identity)), bind_(std::move(bind)), generation_(std::move(generation)) {}
+
+    Result<HookSafeFieldBinding> bind_field(const FieldSpec& spec) override {
+        try {
+        if (spec.kind != FieldKind::Instance)
+            return error(ErrorCode::UnsupportedValueType, Stage::Bind, "hook-safe access requires an instance field");
+        // The copied bind service schedules first and checks the lifetime on the
+        // executor. Never hold access_mutex while waiting for that executor.
+        Result<std::shared_ptr<const FieldToken>> bound = bind_(spec);
+        if (!bound) return std::move(bound).error();
+        const auto* token = dynamic_cast<const MonoFieldToken*>(bound.value().get());
+        if (!token) return error(ErrorCode::BackendFailure, Stage::Bind, "field token is not a Mono field");
+        constexpr std::uint32_t init_only = 0x0020;
+        constexpr std::uint32_t literal = 0x0040;
+        if (token->flags & (init_only | literal))
+            return error(ErrorCode::ReadOnlyField, Stage::Bind, "hook-safe field is read-only");
+        HookSafeFieldBinding result;
+        result.generation = token->generation;
+        if (generation_ && result.generation != generation_())
+            return error(ErrorCode::BindingExpired, Stage::Bind, "callback metadata changed during binding");
+        result.value_type = spec.value_type;
+        result.native_field = token->field;
+        result.token = std::move(bound).value();
+        return result;
+        } catch (const std::exception& exception) {
+            return error(ErrorCode::BackendFailure, Stage::Bind, exception.what());
+        } catch (...) {
+            return error(ErrorCode::BackendFailure, Stage::Bind, "callback binding service threw");
+        }
+    }
+
+    Result<std::int32_t> read_i32(const HookSafeFieldBinding& field, void* object) override {
+        return read_scalar<std::int32_t>(field, object, ValueType::Int32);
+    }
+    Result<std::int64_t> read_i64(const HookSafeFieldBinding& field, void* object) override {
+        return read_scalar<std::int64_t>(field, object, ValueType::Int64);
+    }
+    Result<float> read_f32(const HookSafeFieldBinding& field, void* object) override {
+        return read_scalar<float>(field, object, ValueType::Float32);
+    }
+    Result<double> read_f64(const HookSafeFieldBinding& field, void* object) override {
+        return read_scalar<double>(field, object, ValueType::Float64);
+    }
+    Result<void> write_i32(const HookSafeFieldBinding& field, void* object,
+                           std::int32_t value) override {
+        return write_scalar<std::int32_t>(field, object, value, ValueType::Int32);
+    }
+    Result<void> write_i64(const HookSafeFieldBinding& field, void* object,
+                           std::int64_t value) override {
+        return write_scalar<std::int64_t>(field, object, value, ValueType::Int64);
+    }
+    Result<void> write_f32(const HookSafeFieldBinding& field, void* object,
+                           float value) override {
+        return write_scalar<float>(field, object, value, ValueType::Float32);
+    }
+    Result<void> write_f64(const HookSafeFieldBinding& field, void* object,
+                           double value) override {
+        return write_scalar<double>(field, object, value, ValueType::Float64);
+    }
+
+private:
+    bool valid() const noexcept {
+        return domain_ && lifetime_ && lifetime_->disconnected.load(std::memory_order_acquire) == false &&
+               api_.domain_get && api_.thread_attach && api_.thread_detach &&
+               api_.field_get_value && api_.field_set_value;
+    }
+
+    template <class T>
+    Result<T> read_scalar(const HookSafeFieldBinding& field, void* object, ValueType expected) {
+        std::lock_guard<std::mutex> lock(lifetime_->access_mutex);
+        if (!valid()) return error(ErrorCode::BackendUnavailable, Stage::Invoke, "Mono hook-safe backend is unavailable");
+        if (field.generation != lifetime_->current_generation())
+            return error(ErrorCode::BindingExpired, Stage::Invoke, "hook-safe binding generation is stale");
+        const auto* token = dynamic_cast<const MonoFieldToken*>(field.token.get());
+        if (!token || token->identity != identity_ || token->field != field.native_field)
+            return error(ErrorCode::WrongRuntime, Stage::Invoke, "invalid hook-safe field token");
+        if (!field.native_field || !object || field.value_type != expected ||
+            token->spec.value_type != expected || token->generation != field.generation)
+            return error(ErrorCode::InvalidArgument, Stage::Invoke, "invalid hook-safe field binding");
+        ThreadAccess access(api_, domain_);
+        if (!access.valid()) return error(ErrorCode::BackendUnavailable, Stage::Invoke, "Mono thread access failed");
+        std::array<std::byte, 16> storage{};
+        api_.field_get_value(object, field.native_field, storage.data());
+        T value{};
+        std::memcpy(&value, storage.data(), sizeof(value));
+        return value;
+    }
+
+    template <class T>
+    Result<void> write_scalar(const HookSafeFieldBinding& field, void* object,
+                              T value, ValueType expected) {
+        std::lock_guard<std::mutex> lock(lifetime_->access_mutex);
+        if (!valid()) return error(ErrorCode::BackendUnavailable, Stage::Invoke, "Mono hook-safe backend is unavailable");
+        if (field.generation != lifetime_->current_generation())
+            return error(ErrorCode::BindingExpired, Stage::Invoke, "hook-safe binding generation is stale");
+        const auto* token = dynamic_cast<const MonoFieldToken*>(field.token.get());
+        if (!token || token->identity != identity_ || token->field != field.native_field)
+            return error(ErrorCode::WrongRuntime, Stage::Invoke, "invalid hook-safe field token");
+        if (!field.native_field || !object || field.value_type != expected ||
+            token->spec.value_type != expected || token->generation != field.generation)
+            return error(ErrorCode::InvalidArgument, Stage::Invoke, "invalid hook-safe field binding");
+        ThreadAccess access(api_, domain_);
+        if (!access.valid()) return error(ErrorCode::BackendUnavailable, Stage::Invoke, "Mono thread access failed");
+        std::array<std::byte, 16> storage{};
+        std::memcpy(storage.data(), &value, sizeof(value));
+        api_.field_set_value(object, field.native_field, storage.data());
+        return {};
+    }
+
+    Api api_;
+    void* domain_ = nullptr;
+    std::shared_ptr<BackendLifetime> lifetime_;
+    std::shared_ptr<const int> identity_;
+    BindField bind_;
+    Generation generation_;
+};
+
 Result<std::u16string> utf16(const std::string& input) {
     std::u16string output;
     for (std::size_t i = 0; i < input.size();) {
@@ -302,6 +457,7 @@ bool mono_is_object_type(int code) noexcept {
 }
 struct MonoToken final : MethodToken {
     std::shared_ptr<const int> identity;
+    std::uint64_t generation = 0;
     void* method = nullptr;
     MethodSpec spec;
 };
@@ -357,9 +513,14 @@ Result<void*> loaded_domain_image(const Api& api, const std::string& requested) 
 }
 class MonoBackend final : public Backend {
 public:
+    ~MonoBackend() override {
+        std::lock_guard<std::mutex> lock(lifetime_->access_mutex);
+        lifetime_->disconnected.store(true, std::memory_order_release);
+    }
     explicit MonoBackend(MonoOptions options) : options_(std::move(options)) {
         executor_ = options_.executor;
         lifetime_->executor = executor_;
+        lifetime_->metadata_epoch = options_.metadata_epoch;
     }
     Result<void> connect() override;
     Result<void> connect_impl();
@@ -389,12 +550,21 @@ public:
     Result<WeakRef> make_weak_impl(const ObjectRef& object);
     Result<ObjectRef> promote_weak(const WeakRef& weak) override;
     Result<ObjectRef> promote_weak_impl(const WeakRef& weak);
+    std::uint64_t binding_generation() const noexcept override;
+    bool stable_bindings() const noexcept override;
+    Result<std::shared_ptr<HookSafeAccessBackend>> hook_safe_backend() override;
     void disconnect() override;
     void disconnect_impl();
 private:
     bool matches(void* type, ValueType expected) const {
         if (!type || api_.type_is_byref(type)) return false;
-        const auto code = api_.type_get_type(type);
+        auto code = api_.type_get_type(type);
+        // Enums are MonoType kind VALUETYPE (0x11). Compare their underlying
+        // storage type instead, so Stat.StatTypes can bind as Int32.
+        if (code == 0x11 && api_.type_get_underlying_type) {  // MONO_TYPE_VALUETYPE
+            void* underlying = api_.type_get_underlying_type(type);
+            if (underlying && underlying != type) code = api_.type_get_type(underlying);
+        }
         if (expected == ValueType::Object) return mono_is_object_type(code);
         return code == mono_type(expected);
     }
@@ -418,6 +588,17 @@ private:
     Result<std::shared_ptr<MonoObjectToken>> new_handle(void* object, bool weak);
     Result<Value> read_value_from(void* storage, void* type, ValueType expected, std::vector<Root>& roots);
     Result<void> write_value_to(void* storage, void* type, const Value& value, ValueType expected);
+    void* track_image(const std::string& assembly, void* image) {
+        auto it = image_generations_.find(assembly);
+        if (it == image_generations_.end()) {
+            // First observation establishes the baseline; no invalidation yet.
+            image_generations_.emplace(assembly, image);
+        } else if (it->second != image) {
+            it->second = image;
+            lifetime_->generation.fetch_add(1, std::memory_order_acq_rel);
+        }
+        return image;
+    }
     template <class Function>
     auto on_executor(Function&& function) -> decltype(function()) {
         return execute_sync(executor_, std::forward<Function>(function));
@@ -431,6 +612,7 @@ private:
     void* domain_ = nullptr;
     std::shared_ptr<const int> identity_ = std::make_shared<const int>(0);
     std::shared_ptr<BackendLifetime> lifetime_ = std::make_shared<BackendLifetime>();
+    std::unordered_map<std::string, void*> image_generations_;
 };
 // Promote a strong-handle Result into a Value carrying an ObjectRef.
 Result<Value> object_value(Result<std::shared_ptr<MonoObjectToken>> handle) {
@@ -485,6 +667,9 @@ Result<ObjectRef> MonoBackend::promote_weak(const WeakRef& weak) {
 
 void MonoBackend::disconnect_impl() {
     if (!lifetime_) return;
+    std::unique_lock<std::mutex> access_lock(lifetime_->access_mutex, std::try_to_lock);
+    if (!access_lock.owns_lock())
+        throw std::runtime_error("Mono callback access is still draining");
     if (domain_ && api_.domain_get && api_.thread_attach && api_.thread_detach) {
         ThreadAccess access(api_, domain_);
         if (!access.valid()) throw std::runtime_error("Mono thread access failed during disconnect");
@@ -535,6 +720,9 @@ Result<void> MonoBackend::connect_impl() {
     MB_LOAD(signature_get_return_type)
     MB_LOAD(type_is_byref)
     MB_LOAD(type_get_type)
+    // Optional: only needed to bind enum fields/parameters by storage type.
+    api_.type_get_underlying_type = reinterpret_cast<decltype(api_.type_get_underlying_type)>(
+        options_.symbols->find("mono_type_get_underlying_type"));
     MB_LOAD(runtime_invoke)
     MB_LOAD(object_unbox)
     MB_LOAD(object_get_class)
@@ -590,8 +778,9 @@ Result<std::shared_ptr<const MethodToken>> MonoBackend::bind_impl(const MethodSp
         ? options_.image_resolver(domain_, spec.name.owner.assembly)
         : loaded_domain_image(api_, spec.name.owner.assembly);
     if (!resolved) return std::move(resolved).error();
-    auto* image = resolved.value();
+    auto* image = track_image(spec.name.owner.assembly, resolved.value());
     if (!image) return error(ErrorCode::BindingNotFound, Stage::Bind, "domain image resolver returned null");
+    const auto generation = lifetime_->current_generation();
     auto* klass = api_.class_from_name(image, spec.name.owner.name_space.c_str(), spec.name.owner.name.c_str());
     if (!klass) return error(ErrorCode::BindingNotFound, Stage::Bind, "Mono type unavailable: " + spec.name.owner.name);
     void* iterator = nullptr;
@@ -634,6 +823,7 @@ Result<std::shared_ptr<const MethodToken>> MonoBackend::bind_impl(const MethodSp
         Stage::Bind, "exact method signature unavailable: " + spec.name.name);
     auto token = std::make_shared<MonoToken>();
     token->identity = identity_;
+    token->generation = generation;
     token->method = match;
     token->spec = spec;
     return std::shared_ptr<const MethodToken>(std::move(token));
@@ -664,6 +854,8 @@ Result<Value> MonoBackend::invoke_impl(const MethodToken& raw, const std::vector
     const auto* token = dynamic_cast<const MonoToken*>(&raw);
     if (!token || token->identity != identity_) return error(ErrorCode::WrongRuntime, Stage::Invoke, "foreign Mono method token");
     if (!domain_) return error(ErrorCode::NotRunning, Stage::Invoke, "Mono backend disconnected");
+    if (token->generation != lifetime_->current_generation())
+        return error(ErrorCode::BindingExpired, Stage::Invoke, "Mono method binding is stale at execution");
     if (token->spec.kind != MethodKind::Static)
         return error(ErrorCode::InvalidArgument, Stage::Invoke, "instance method requires a managed target");
     if (arguments.size() != token->spec.parameters.size())
@@ -724,6 +916,8 @@ Result<Value> MonoBackend::invoke_impl(const MethodToken& raw, const std::vector
         if (!text) return std::move(text).error();
         return Value(std::move(text).value());
     }
+    if (token->spec.result == ValueType::Object)
+        return object_value(new_handle(result_object, false));
     auto* data = api_.object_unbox(result_object);
     if (!data) return error(ErrorCode::BackendFailure, Stage::Invoke, "boxed result has no data");
     switch (token->spec.result) {
@@ -736,7 +930,6 @@ Result<Value> MonoBackend::invoke_impl(const MethodToken& raw, const std::vector
     case ValueType::Int64: { std::int64_t value; std::memcpy(&value, data, sizeof(value)); return Value(value); }
     case ValueType::Float32: { float value; std::memcpy(&value, data, sizeof(value)); return Value(value); }
     case ValueType::Float64: { double value; std::memcpy(&value, data, sizeof(value)); return Value(value); }
-    case ValueType::Object: return object_value(new_handle(result_object, false));
     default: return error(ErrorCode::SignatureMismatch, Stage::Invoke, "unsupported boxed result type");
     }
 }
@@ -748,6 +941,8 @@ Result<Value> MonoBackend::invoke_instance_impl(const MethodToken& raw, const Ob
     if (!object || object->identity() != identity_)
         return error(ErrorCode::WrongRuntime, Stage::Invoke, "foreign Mono object reference");
     if (!domain_) return error(ErrorCode::NotRunning, Stage::Invoke, "Mono backend disconnected");
+    if (token->generation != lifetime_->current_generation())
+        return error(ErrorCode::BindingExpired, Stage::Invoke, "Mono method binding is stale at execution");
     if (token->spec.kind != MethodKind::Instance)
         return error(ErrorCode::InvalidArgument, Stage::Invoke, "static method does not take a managed target");
     if (object->is_null())
@@ -877,6 +1072,33 @@ Result<ObjectRef> MonoBackend::promote_weak_impl(const WeakRef& weak) {
     if (!strong) return std::move(strong).error();
     return ObjectRef(std::move(strong).value());
 }
+std::uint64_t MonoBackend::binding_generation() const noexcept {
+    return lifetime_->current_generation();
+}
+bool MonoBackend::stable_bindings() const noexcept {
+    return options_.stable_bindings;
+}
+Result<std::shared_ptr<HookSafeAccessBackend>> MonoBackend::hook_safe_backend() {
+    return on_executor([this]() -> Result<std::shared_ptr<HookSafeAccessBackend>> {
+    if (!domain_ || !lifetime_) {
+        return error(ErrorCode::NotRunning, Stage::Invoke, "Mono backend disconnected");
+    }
+    auto backend = std::make_shared<MonoHookSafeAccessBackend>(
+        api_, domain_, lifetime_, identity_,
+        [self = this, lifetime = lifetime_, executor = executor_](const FieldSpec& spec) {
+            if (lifetime->disconnected.load(std::memory_order_acquire))
+                return Result<std::shared_ptr<const FieldToken>>(error(ErrorCode::NotRunning, Stage::Bind, "Mono backend disconnected"));
+            return execute_sync(executor, [self, lifetime, spec]() -> Result<std::shared_ptr<const FieldToken>> {
+                std::lock_guard<std::mutex> lock(lifetime->access_mutex);
+                if (lifetime->disconnected.load(std::memory_order_acquire))
+                    return error(ErrorCode::NotRunning, Stage::Bind, "Mono backend disconnected");
+                return self->bind_field_impl(spec);
+            });
+        },
+        [lifetime = lifetime_] { return lifetime->current_generation(); });
+    return std::shared_ptr<HookSafeAccessBackend>(std::move(backend));
+    });
+}
 Result<std::shared_ptr<const FieldToken>> MonoBackend::bind_field_impl(const FieldSpec& spec) {
     if (!domain_) return error(ErrorCode::NotRunning, Stage::Bind, "Mono backend disconnected");
     // Field binding needs the lookup, attribute and type symbols together; a partially
@@ -892,8 +1114,9 @@ Result<std::shared_ptr<const FieldToken>> MonoBackend::bind_field_impl(const Fie
         ? options_.image_resolver(domain_, spec.name.owner.assembly)
         : loaded_domain_image(api_, spec.name.owner.assembly);
     if (!resolved) return std::move(resolved).error();
-    auto* image = resolved.value();
+    auto* image = track_image(spec.name.owner.assembly, resolved.value());
     if (!image) return error(ErrorCode::BindingNotFound, Stage::Bind, "domain image resolver returned null");
+    const auto generation = lifetime_->current_generation();
     auto* klass = api_.class_from_name(image, spec.name.owner.name_space.c_str(), spec.name.owner.name.c_str());
     if (!klass) return error(ErrorCode::BindingNotFound, Stage::Bind, "Mono type unavailable: " + spec.name.owner.name);
     auto* field = api_.class_get_field_from_name(klass, spec.name.name.c_str());
@@ -907,6 +1130,7 @@ Result<std::shared_ptr<const FieldToken>> MonoBackend::bind_field_impl(const Fie
         return error(ErrorCode::SignatureMismatch, Stage::Bind, "field type differs from bound signature");
     auto token = std::make_shared<MonoFieldToken>();
     token->identity = identity_;
+    token->generation = generation;
     token->field = field;
     token->klass = klass;
     token->flags = flags;
@@ -918,6 +1142,8 @@ Result<Value> MonoBackend::read_field_impl(const FieldToken& raw) {
     if (!token || token->identity != identity_)
         return error(ErrorCode::WrongRuntime, Stage::Invoke, "foreign Mono field token");
     if (!domain_) return error(ErrorCode::NotRunning, Stage::Invoke, "Mono backend disconnected");
+    if (token->generation != lifetime_->current_generation())
+        return error(ErrorCode::BindingExpired, Stage::Invoke, "Mono field binding is stale at execution");
     if (token->spec.kind != FieldKind::Static)
         return error(ErrorCode::InvalidArgument, Stage::Invoke, "instance field requires a target object");
     ThreadAccess access(api_, domain_);
@@ -956,6 +1182,8 @@ Result<Value> MonoBackend::read_field_instance_impl(const FieldToken& raw, const
     if (!object || object->identity() != identity_)
         return error(ErrorCode::WrongRuntime, Stage::Invoke, "foreign Mono object reference");
     if (!domain_) return error(ErrorCode::NotRunning, Stage::Invoke, "Mono backend disconnected");
+    if (token->generation != lifetime_->current_generation())
+        return error(ErrorCode::BindingExpired, Stage::Invoke, "Mono field binding is stale at execution");
     if (token->spec.kind != FieldKind::Instance)
         return error(ErrorCode::InvalidArgument, Stage::Invoke, "static field does not take a target object");
     if (object->is_null())
@@ -987,6 +1215,8 @@ Result<void> MonoBackend::write_field_impl(const FieldToken& raw, const Value& v
     if (!token || token->identity != identity_)
         return error(ErrorCode::WrongRuntime, Stage::Invoke, "foreign Mono field token");
     if (!domain_) return error(ErrorCode::NotRunning, Stage::Invoke, "Mono backend disconnected");
+    if (token->generation != lifetime_->current_generation())
+        return error(ErrorCode::BindingExpired, Stage::Invoke, "Mono field binding is stale at execution");
     if (token->spec.kind != FieldKind::Static)
         return error(ErrorCode::InvalidArgument, Stage::Invoke, "instance field requires a target object");
     // FIELD_ATTRIBUTE_INIT_ONLY (0x20) and FIELD_ATTRIBUTE_LITERAL (0x40) are read-only.
@@ -1021,6 +1251,8 @@ Result<void> MonoBackend::write_field_instance_impl(const FieldToken& raw, const
     if (!object || object->identity() != identity_)
         return error(ErrorCode::WrongRuntime, Stage::Invoke, "foreign Mono object reference");
     if (!domain_) return error(ErrorCode::NotRunning, Stage::Invoke, "Mono backend disconnected");
+    if (token->generation != lifetime_->current_generation())
+        return error(ErrorCode::BindingExpired, Stage::Invoke, "Mono field binding is stale at execution");
     if (token->spec.kind != FieldKind::Instance)
         return error(ErrorCode::InvalidArgument, Stage::Invoke, "static field does not take a target object");
     if (object->is_null())

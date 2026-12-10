@@ -59,6 +59,7 @@ Result<Runtime> Runtime::connect(std::unique_ptr<Backend> backend, Options optio
         error.stage = Stage::Connect;
         return error;
     }
+    state->binding_generation = state->backend->binding_generation();
     record(*state, Stage::Connect, 0, 0, {}, "runtime connected");
     return Runtime(std::move(state));
 }
@@ -211,6 +212,60 @@ ShutdownTicket Runtime::stop() noexcept {
     return ticket;
 }
 RuntimeSnapshot Runtime::snapshot() const { return detail::snapshot(state_); }
+Result<RuntimeActivity> Runtime::acquire_activity(const ExecutionContext& context) {
+    if (!context.state_ || !context.state_->owner)
+        return Error{ErrorCode::WrongRuntime, Stage::Invoke, "execution context is empty"};
+    auto state = context.state_->owner;
+    {
+        std::lock_guard<std::mutex> lock(state->mutex);
+        if (state->phase != RuntimePhase::Running)
+            return failure(*state, ErrorCode::NotRunning, Stage::Invoke,
+                           "runtime is stopping");
+        if (!context.state_->lane || context.state_->lane->closed)
+            return failure(*state, ErrorCode::LaneClosed, Stage::Invoke,
+                           "execution context lane is closed");
+        if (context.state_->lane->thread != std::this_thread::get_id())
+            return failure(*state, ErrorCode::WrongThread, Stage::Invoke,
+                           "current thread differs from execution context lane");
+        ++state->active;
+    }
+    return RuntimeActivity(std::move(state));
+}
+RuntimeActivity::~RuntimeActivity() {
+    if (!state_) return;
+    {
+        std::lock_guard<std::mutex> lock(state_->mutex);
+        --state_->active;
+    }
+    detail::finalize(state_);
+}
+RuntimeActivity::RuntimeActivity(RuntimeActivity&& other) noexcept
+    : state_(std::move(other.state_)) {}
+RuntimeActivity& RuntimeActivity::operator=(RuntimeActivity&& other) noexcept {
+    if (this != &other) {
+        if (state_) {
+            {
+                std::lock_guard<std::mutex> lock(state_->mutex);
+                --state_->active;
+            }
+            detail::finalize(state_);
+        }
+        state_ = std::move(other.state_);
+    }
+    return *this;
+}
+Result<void> Runtime::register_shutdown_participant(
+    const std::shared_ptr<ShutdownParticipant>& participant) {
+    if (!state_) return Error{ErrorCode::NotRunning, Stage::Stop, "runtime is empty"};
+    if (!participant) return Error{ErrorCode::InvalidArgument, Stage::Stop,
+                                  "shutdown participant is empty"};
+    std::lock_guard<std::mutex> lock(state_->mutex);
+    if (state_->phase != RuntimePhase::Running)
+        return failure(*state_, ErrorCode::NotRunning, Stage::Stop,
+                       "runtime is stopping");
+    state_->shutdown_participants.push_back(participant);
+    return {};
+}
 Result<ObjectRef> Runtime::retain_object(const ObjectRef& object) {
     if (!state_) return Error{ErrorCode::NotRunning, Stage::Object, "runtime is empty"};
     // Validation order (contract, see design doc section 8.1): the running-state check

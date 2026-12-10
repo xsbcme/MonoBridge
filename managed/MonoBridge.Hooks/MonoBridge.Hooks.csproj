@@ -1,0 +1,16 @@
+<Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" Condition="false" />
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <ProjectGuid>{16E69E9E-832F-4C9F-A0D4-1D02E4FF771B}</ProjectGuid>
+    <OutputType>Library</OutputType><RootNamespace>MonoBridge.Hooks</RootNamespace><AssemblyName>MonoBridge.Hooks</AssemblyName>
+    <TargetFrameworkVersion>v4.5.2</TargetFrameworkVersion><LangVersion>5</LangVersion>
+    <OutputPath>bin\$(Configuration)\</OutputPath>
+  </PropertyGroup>
+  <ItemGroup><Reference Include="System"/><Reference Include="System.Core"/></ItemGroup>
+  <ItemGroup>
+    <Compile Include="HookCatalog.cs"/><Compile Include="HookSession.cs"/><Compile Include="Providers.cs"/><Compile Include="Bridge.cs"/>
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+</Project>

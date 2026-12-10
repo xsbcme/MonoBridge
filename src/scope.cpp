@@ -58,6 +58,15 @@ ExecutionContext::~ExecutionContext() = default;
 ExecutionContext::ExecutionContext(ExecutionContext&& other) noexcept = default;
 ExecutionContext& ExecutionContext::operator=(ExecutionContext&& other) noexcept = default;
 RuntimeSnapshot ShutdownTicket::snapshot() const { return detail::snapshot(state_); }
+void ShutdownTicket::retry() const noexcept {
+    if (!state_) return;
+    {
+        std::lock_guard<std::mutex> lock(state_->mutex);
+        if (state_->phase != RuntimePhase::CleanupFailed) return;
+        state_->phase = RuntimePhase::Stopping;
+    }
+    detail::finalize(state_);
+}
 bool ShutdownTicket::completed() const noexcept {
     if (!state_) return true;
     std::lock_guard<std::mutex> lock(state_->mutex);

@@ -1,0 +1,24 @@
+<Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <ProjectGuid>{0E9182ED-19BA-4F3B-B84B-BB18C5749ABB}</ProjectGuid>
+    <OutputType>Library</OutputType>
+    <AssemblyName>MonoBridge.Hooks.RuntimeDetour</AssemblyName>
+    <TargetFrameworkVersion>v4.5.2</TargetFrameworkVersion><LangVersion>5</LangVersion>
+    <OutputPath>bin\$(Configuration)\</OutputPath>
+    <MonoBridgePackagesDirectory Condition=" '$(MonoBridgePackagesDirectory)' == '' ">$(MSBuildThisFileDirectory)..\packages</MonoBridgePackagesDirectory>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System"/><Reference Include="System.Core"/>
+    <Reference Include="MonoMod.RuntimeDetour">
+      <HintPath>$(MonoBridgePackagesDirectory)\MonoMod.RuntimeDetour.25.3.6\lib\net452\MonoMod.RuntimeDetour.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <ProjectReference Include="..\MonoBridge.Hooks\MonoBridge.Hooks.csproj">
+      <Project>{16E69E9E-832F-4C9F-A0D4-1D02E4FF771B}</Project><Name>MonoBridge.Hooks</Name>
+    </ProjectReference>
+  </ItemGroup>
+  <ItemGroup><Compile Include="RuntimeDetourProvider.cs"/><None Include="packages.config"/></ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+</Project>
